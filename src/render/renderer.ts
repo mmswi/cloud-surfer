@@ -1,5 +1,6 @@
 // One frame, back to front:
-// sky and solid objects at full resolution, clouds at half resolution, both joined by distance,
+// sky and solid objects at full resolution, clouds at half resolution and smoothed over time, both
+// joined by distance,
 // then particles over the joined picture, then glow, then the output pass that turns light into
 // screen colour.
 import type { Particle } from '../effects/particles.ts'
@@ -8,6 +9,7 @@ import { createProjectionMatrix, createViewMatrix, multiply } from '../math/matr
 import type { Vector3 } from '../math/vector.ts'
 import { dot, scale, toArray, vector } from '../math/vector.ts'
 import { smoothstep } from '../math/scalar.ts'
+import { CLOUD_HISTORY_FRAGMENT_SHADER } from '../shaders/cloud-history-pass.glsl.ts'
 import { CLOUD_FRAGMENT_SHADER } from '../shaders/cloud-pass.glsl.ts'
 import { COMPOSITE_FRAGMENT_SHADER } from '../shaders/composite-pass.glsl.ts'
 import { OUTPUT_FRAGMENT_SHADER } from '../shaders/output-pass.glsl.ts'
@@ -65,22 +67,35 @@ const FAR_PLANE = 3000
 
 // The camera shutter stays open this long, whatever the frame rate, so blur looks the same at any speed
 const SHUTTER_SECONDS = 1 / 85
+const CLOUD_HISTORY_SHARE = 0.82
 
 interface FrameTargets {
   scene: RenderTarget
   clouds: RenderTarget
+  // Written in turns: one holds this frame's smoothed clouds, the other those of the frame before
+  cloudHistory: readonly [RenderTarget, RenderTarget]
   composite: RenderTarget
 }
 
-const createFrameTargets = (gl: WebGL2RenderingContext, width: number, height: number): FrameTargets => ({
-  scene: createRenderTarget(gl, { width, height, colorCount: 2, hasDepth: true }),
-  clouds: createRenderTarget(gl, {
+const createFrameTargets = (gl: WebGL2RenderingContext, width: number, height: number): FrameTargets => {
+  const cloudSize = {
     width: Math.round(width * CLOUD_RESOLUTION_SHARE),
     height: Math.round(height * CLOUD_RESOLUTION_SHARE),
-    colorCount: 2,
-  }),
-  composite: createRenderTarget(gl, { width, height }),
-})
+  }
+  return {
+    scene: createRenderTarget(gl, { width, height, colorCount: 2, hasDepth: true }),
+    clouds: createRenderTarget(gl, { ...cloudSize, colorCount: 2 }),
+    cloudHistory: [createRenderTarget(gl, cloudSize), createRenderTarget(gl, cloudSize)],
+    composite: createRenderTarget(gl, { width, height }),
+  }
+}
+
+const deleteFrameTargets = (
+  gl: WebGL2RenderingContext,
+  { scene, clouds, cloudHistory, composite }: FrameTargets,
+): void => {
+  for (const target of [scene, clouds, ...cloudHistory, composite]) deleteRenderTarget(gl, target)
+}
 
 const findSunOnScreen = ({ basis, tangentOfHalfFov }: Camera, palette: SkyPalette, aspect: number): SunOnScreen => {
   const [x, y, z] = findSunDirection(palette)
@@ -109,6 +124,7 @@ export const createRenderer = (canvas: HTMLCanvasElement, surface: CloudSurface)
   const noise = createNoiseVolume(gl)
   const surfaceTexture = createSurfaceTexture(gl, surface)
   const cloudProgram = createFullScreenProgram(gl, CLOUD_FRAGMENT_SHADER)
+  const cloudHistoryProgram = createFullScreenProgram(gl, CLOUD_HISTORY_FRAGMENT_SHADER)
   const skyProgram = createFullScreenProgram(gl, SKY_FRAGMENT_SHADER)
   const compositeProgram = createFullScreenProgram(gl, COMPOSITE_FRAGMENT_SHADER)
   const outputProgram = createFullScreenProgram(gl, OUTPUT_FRAGMENT_SHADER)
@@ -120,6 +136,7 @@ export const createRenderer = (canvas: HTMLCanvasElement, surface: CloudSurface)
 
   let targets: FrameTargets | null = null
   let previousViewProjection: Matrix4 | null = null
+  let hasCloudHistory = false
   let frame = 0
 
   const findTargetsForCanvasSize = (resolutionShare: number): FrameTargets => {
@@ -134,8 +151,9 @@ export const createRenderer = (canvas: HTMLCanvasElement, surface: CloudSurface)
 
     canvas.width = width
     canvas.height = height
-    if (targets) for (const target of [targets.scene, targets.clouds, targets.composite]) deleteRenderTarget(gl, target)
+    if (targets) deleteFrameTargets(gl, targets)
     targets = createFrameTargets(gl, width, height)
+    hasCloudHistory = false
     glow.resize(width, height)
     return targets
   }
@@ -144,11 +162,12 @@ export const createRenderer = (canvas: HTMLCanvasElement, surface: CloudSurface)
     forgetSurface: () => {
       surfaceTexture.forgetRows()
       previousViewProjection = null
+      hasCloudHistory = false
     },
 
     render: (frameScene) => {
       const { camera, figure, courseObjects, particles, newWakeMarks, palette, time, flowShare } = frameScene
-      const { scene, clouds, composite } = findTargetsForCanvasSize(resolutionControl.measure(frameScene.frameSeconds))
+      const { scene, clouds, cloudHistory, composite } = findTargetsForCanvasSize(resolutionControl.measure(frameScene.frameSeconds))
       surfaceTexture.bakeRowsAround(camera.eye.z)
       for (const { x, z, radius, strength } of newWakeMarks) surfaceTexture.paintWake(x, z, radius, strength)
       frame += 1
@@ -171,6 +190,7 @@ export const createRenderer = (canvas: HTMLCanvasElement, surface: CloudSurface)
         uSurface: surfaceTexture.binding,
         uTime: time,
         uFrame: frame,
+        uPreviousViewProjection: previousViewProjection ?? viewProjection,
       }
 
       bindRenderTarget(gl, scene)
@@ -182,15 +202,25 @@ export const createRenderer = (canvas: HTMLCanvasElement, surface: CloudSurface)
       bindRenderTarget(gl, clouds)
       drawFullScreen(gl, cloudProgram, uniforms)
 
+      const smoothClouds = cloudHistory[frame % 2]
+      bindRenderTarget(gl, smoothClouds)
+      drawFullScreen(gl, cloudHistoryProgram, {
+        ...uniforms,
+        uCloudColor: clouds.colors[0],
+        uCloudDistance: clouds.colors[1],
+        uCloudHistory: cloudHistory[(frame + 1) % 2].colors[0],
+        uHistoryShare: hasCloudHistory ? CLOUD_HISTORY_SHARE : 0,
+      })
+      hasCloudHistory = true
+
       const distanceUniforms = { uSceneDistance: scene.colors[1], uCloudDistance: clouds.colors[1] }
       bindRenderTarget(gl, composite)
       drawFullScreen(gl, compositeProgram, {
         ...uniforms,
         ...distanceUniforms,
-        uPreviousViewProjection: previousViewProjection ?? viewProjection,
         uShutterShare: Math.min(1.5, SHUTTER_SECONDS / Math.max(frameScene.frameSeconds, 0.001)),
         uSceneColor: scene.colors[0],
-        uCloudColor: clouds.colors[0],
+        uCloudColor: smoothClouds.colors[0],
       })
       drawParticles(particles, { ...uniforms, ...distanceUniforms })
 

@@ -1,3 +1,5 @@
+import { PREVIOUS_CLOUD_UV } from './cloud-motion.glsl.ts'
+
 export const COMPOSITE_FRAGMENT_SHADER = `
 in vec2 vUv;
 out vec4 color;
@@ -5,25 +7,16 @@ uniform sampler2D uSceneColor;
 uniform sampler2D uSceneDistance;
 uniform sampler2D uCloudColor;
 uniform sampler2D uCloudDistance;
-uniform vec3 uEye;
-uniform vec3 uCameraRight;
-uniform vec3 uCameraUp;
-uniform vec3 uCameraForward;
-uniform mat4 uPreviousViewProjection;
 uniform float uShutterShare;
 uniform float uFrame;
+${PREVIOUS_CLOUD_UV}
 
 const int BLUR_TAPS = 9;
 const float LONGEST_BLUR = 0.055;
 
-// Where this bit of cloud was on the screen one frame ago gives the direction to smear it in.
 // Only clouds are smeared: the surfer moves with the camera and stays sharp.
 vec2 cloudMotion(float cloudDistance) {
-  vec2 screen = vUv * 2.0 - 1.0;
-  vec3 direction = normalize(uCameraForward + uCameraRight * screen.x + uCameraUp * screen.y);
-  vec4 previousClip = uPreviousViewProjection * vec4(uEye + direction * min(cloudDistance, 900.0), 1.0);
-  vec2 previousUv = previousClip.xy / max(previousClip.w, 0.01) * 0.5 + 0.5;
-  vec2 motion = (vUv - previousUv) * uShutterShare;
+  vec2 motion = (vUv - findPreviousCloudUv(vUv, cloudDistance)) * uShutterShare;
   float motionLength = length(motion);
   return motionLength > LONGEST_BLUR ? motion * LONGEST_BLUR / motionLength : motion;
 }
