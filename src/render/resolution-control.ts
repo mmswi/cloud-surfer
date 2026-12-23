@@ -4,6 +4,8 @@
 const SLOW_FRAME_SECONDS = 1 / 49
 // Measured in time, not in frames, so the slowest machines do not wait the longest for help
 const ROUND_SECONDS = 0.75
+// The first frames are slow on any machine: the GPU driver is still compiling the shaders
+const WARM_UP_SECONDS = 1.5
 const LOWEST_SHARE = 0.45
 const STEP_DOWN = 0.85
 const FAST_ROUNDS_BEFORE_FIRST_STEP_UP = 5
@@ -17,6 +19,7 @@ export interface ResolutionControl {
 
 export const createResolutionControl = (): ResolutionControl => {
   let share = 1
+  let warmUpSecondsLeft = WARM_UP_SECONDS
   let framesInRound = 0
   let secondsInRound = 0
   let fastRounds = 0
@@ -51,6 +54,10 @@ export const createResolutionControl = (): ResolutionControl => {
   return {
     measure: (frameSeconds) => {
       if (isLimitedByScreen) return share
+      if (warmUpSecondsLeft > 0) {
+        warmUpSecondsLeft -= frameSeconds
+        return share
+      }
       framesInRound += 1
       secondsInRound += frameSeconds
       if (secondsInRound < ROUND_SECONDS) return share

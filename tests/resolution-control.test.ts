@@ -20,6 +20,10 @@ describe('resolution control', () => {
     expect(draw(createResolutionControl(), 20, () => FRAME_AT_60_HZ)).toBe(1)
   })
 
+  test('ignores the slow frames of a page that is still starting', () => {
+    expect(draw(createResolutionControl(), 1.2, () => 0.06)).toBe(1)
+  })
+
   test('settles where a slow machine reaches 60 frames a second', () => {
     const slowMachine = (share: number): number => Math.max(FRAME_AT_60_HZ, 0.034 * share * share)
     const share = draw(createResolutionControl(), 6, slowMachine)
@@ -30,7 +34,7 @@ describe('resolution control', () => {
 
   test('returns to full resolution after a short slowdown', () => {
     const control = createResolutionControl()
-    expect(draw(control, 1.5, () => 0.04)).toBeLessThan(1)
+    expect(draw(control, 3, () => 0.04)).toBeLessThan(1)
     expect(draw(control, 60, () => FRAME_AT_60_HZ)).toBe(1)
   })
 
