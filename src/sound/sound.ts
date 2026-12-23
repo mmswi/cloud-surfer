@@ -24,6 +24,8 @@ export interface RideSound {
 export interface Sound {
   // Must be called from a key press or a click: browsers keep audio silent until then
   unlock: () => void
+  // A hidden tab draws no frames, so nothing there would turn the wind and the storm down
+  setAsleep: (isAsleep: boolean) => void
   toggle: () => boolean
   isOn: () => boolean
   follow: (ride: RideSound) => void
@@ -106,6 +108,12 @@ export const createSound = (): Sound => {
       engine ??= createEngine()
       engine.master.gain.value = isMuted ? 0 : MASTER_VOLUME
       void engine.output.context.resume()
+    },
+
+    setAsleep: (isAsleep) => {
+      if (!engine) return
+      const { context } = engine.output
+      void (isAsleep ? context.suspend() : context.resume())
     },
 
     isOn: () => !isMuted,

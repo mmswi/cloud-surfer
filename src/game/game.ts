@@ -117,6 +117,8 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
   }
 
   const togglePause = (): void => {
+    // A phone may keep the sound asleep after a call or another app until the player touches the page
+    sound.unlock()
     if (phase === PHASES.riding) changePhase(PHASES.paused)
     else if (phase === PHASES.paused) changePhase(PHASES.riding)
   }
@@ -148,6 +150,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
     if (event.code === 'Escape' || event.code === 'KeyP') togglePause()
   })
   document.addEventListener('visibilitychange', () => {
+    sound.setAsleep(document.hidden)
     if (document.hidden && phase === PHASES.riding) changePhase(PHASES.paused)
   })
 
