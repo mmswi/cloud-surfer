@@ -74,8 +74,7 @@ button:focus-visible {
   transition: opacity 350ms ease-out;
 }
 
-[data-phase='riding'] .riding-hud,
-[data-phase='paused'] .riding-hud {
+[data-phase='riding'] .riding-hud {
   opacity: 1;
 }
 
@@ -398,23 +397,35 @@ h2 {
     font-size: 0.85rem;
   }
 
+  /* The surfer fills the lower half of a phone held sideways */
   .hint {
-    bottom: 5.5rem;
+    top: 1.2rem;
+    bottom: auto;
   }
 }
 
-@media (max-width: 560px) {
+/* Upright screens keep the middle free for the surfer: words above, button below */
+@media (orientation: portrait) {
   .screen {
-    justify-content: flex-end;
-    padding-bottom: 5.5rem;
+    justify-content: flex-start;
+    padding-top: max(3.2rem, env(safe-area-inset-top));
+    padding-bottom: 5rem;
+  }
+
+  .pitch,
+  .paused-screen h2,
+  .final-details {
+    margin-bottom: auto;
   }
 
   .title-screen::before,
   .ended-screen::before,
   .paused-screen::before {
-    background: linear-gradient(0deg, rgb(34 28 77 / 72%), rgb(34 28 77 / 25%) 60%, transparent);
+    background: linear-gradient(0deg, rgb(34 28 77 / 72%), transparent 38% 55%, rgb(34 28 77 / 58%));
   }
+}
 
+@media (max-width: 560px) {
   .hint {
     white-space: normal;
     width: 80vw;
