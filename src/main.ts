@@ -1,13 +1,25 @@
 import { startFrameLoop } from './frame-loop.ts'
-import { createFullScreenProgram, drawFullScreen } from './webgl/full-screen-pass.ts'
+import { createCameraBasis } from './math/matrix.ts'
+import { createRenderer } from './render/renderer.ts'
+import { createCloudSurface, findCanyonCenter } from './world/cloud-surface.ts'
+import { GOLDEN_HOUR } from './world/sky-palette.ts'
 
-const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!
-const gl = canvas.getContext('webgl2')!
-const program = createFullScreenProgram(
-  gl,
-  `in vec2 vUv;
-  out vec4 color;
-  void main() { color = vec4(mix(vec3(0.95, 0.72, 0.54), vec3(0.25, 0.45, 0.75), vUv.y), 1.0); }`,
-)
+const surface = createCloudSurface(() => [{ z: 700, halfLength: 22, offsetFromCenter: 6, halfWidth: 17 }])
+const renderer = createRenderer(document.querySelector<HTMLCanvasElement>('#game-canvas')!, surface)
 
-startFrameLoop({ onStep: () => {}, onRender: () => drawFullScreen(gl, program, {}) })
+let time = 0
+startFrameLoop({
+  onStep: (stepSeconds) => {
+    time += stepSeconds
+  },
+  onRender: () => {
+    const z = 560 + time * 20
+    const eye = { x: findCanyonCenter(z), y: surface.heightAt(findCanyonCenter(z), z) + 7, z }
+    const target = { x: findCanyonCenter(z + 40), y: surface.heightAt(findCanyonCenter(z + 40), z + 40) + 6, z: z + 40 }
+    renderer.render({
+      camera: { eye, basis: createCameraBasis(eye, target, 0), tangentOfHalfFov: 0.62 },
+      palette: GOLDEN_HOUR,
+      time,
+    })
+  },
+})

@@ -77,7 +77,7 @@ export const createCloudSurface = (findHolesNear: (z: number) => readonly CloudH
       const alongHole = z - hole.z
       const acrossHole = offsetFromCenter - hole.offsetFromCenter
       const distanceInHoleRadii = Math.hypot(alongHole / hole.halfLength, acrossHole / hole.halfWidth)
-      support = Math.min(support, smoothstep(0.86, 1.08, distanceInHoleRadii))
+      support = Math.min(support, smoothstep(0.8, 1.12, distanceInHoleRadii))
 
       const distanceToLip = (alongHole + hole.halfLength + 1) / LIP_LENGTH
       const lipShareAcross = smoothstep(1.5, 0.7, acrossHole === 0 ? 0 : Math.abs(acrossHole) / hole.halfWidth)
@@ -85,9 +85,9 @@ export const createCloudSurface = (findHolesNear: (z: number) => readonly CloudH
     }
 
     const billowDepth =
-      1.5 +
-      2.2 * smoothstep(CANYON_HALF_WIDTH, CANYON_HALF_WIDTH + WALL_WIDTH, distanceFromCenter) +
-      13 * smoothstep(TOWERS_START, TOWERS_FULL, distanceFromCenter)
+      2.6 +
+      6 * smoothstep(CANYON_HALF_WIDTH, CANYON_HALF_WIDTH + WALL_WIDTH, distanceFromCenter) +
+      17 * smoothstep(TOWERS_START, TOWERS_FULL, distanceFromCenter)
     return { height, support, billowDepth }
   }
 
