@@ -226,8 +226,9 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
       const hasTextBeside = phase === PHASES.title && canvas.clientWidth > canvas.clientHeight
       const sideShift = hasTextBeside ? 3.4 : 0
       const isWatchingFall = run.ending === RUN_ENDINGS.fell
-      // The camera stays at the edge of the hole and watches the surfer drop
-      if (!isWatchingFall) camera = chaseCamera.follow(surfer, surface, seconds, sideShift)
+      camera = isWatchingFall
+        ? chaseCamera.watchFall(surfer, camera)
+        : chaseCamera.follow(surfer, surface, seconds, sideShift)
 
       const isLostInStorm = run.ending === RUN_ENDINGS.storm
       stormDarkness = approach(stormDarkness, isLostInStorm ? 1.25 : smoothstep(110, 10, run.stormGap), 3, seconds)

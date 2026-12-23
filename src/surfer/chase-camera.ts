@@ -16,6 +16,8 @@ const FAST_SPEED = 66
 export interface ChaseCamera {
   // sideShift moves the surfer that many metres to the right of the picture's middle
   follow: (surfer: SurferState, surface: CloudSurface, seconds: number, sideShift?: number) => Camera
+  // Stays where it is and turns after the surfer: used while they drop through a hole
+  watchFall: (surfer: SurferState, camera: Camera) => Camera
   shake: (strength: number) => void
 }
 
@@ -34,6 +36,11 @@ export const createChaseCamera = (surfer: SurferState): ChaseCamera => {
     shake: (strength) => {
       shakeStrength = Math.max(shakeStrength, strength)
     },
+
+    watchFall: ({ position }, camera) => ({
+      ...camera,
+      basis: createCameraBasis(camera.eye, add(position, vector(0, 1, 0)), 0),
+    }),
 
     follow: (currentSurfer, surface, seconds, sideShift = 0) => {
       const { position, velocity, lean, isAirborne } = currentSurfer

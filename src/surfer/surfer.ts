@@ -63,7 +63,8 @@ const JUMP_AFTER_LAUNCH_SECONDS = 0.45
 const LAUNCH_LOOKAHEAD_SECONDS = 0.12
 const LAUNCH_CLEARANCE = 0.03
 const EDGE_FORGIVENESS_DEPTH = 2.5
-const FALLEN_DEPTH = 26
+// Counted as a fall while the surfer is still inside the hole, where the camera can see them drop
+const FALLEN_DEPTH = 8
 
 const TURN_RATE = 2.3
 const RETURN_RATE = 1.7
