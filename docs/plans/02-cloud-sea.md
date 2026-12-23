@@ -4,7 +4,7 @@ Goal: fly over an endless, volumetric, back-lit sea of clouds with a winding can
 
 - [x] Cloud surface: swells to pump, canyon walls to climb, holes to jump, one pure function
 - [x] Surface texture: a ring buffer of baked rows, so only new rows are computed as you move
-- [ ] Tiling 3D noise made on the GPU at start
+- [x] Tiling 3D noise made on the GPU at start
 - [ ] Sky: gradient, sun, distant cumulus, sea far below the holes
 - [ ] Volumetric cloud pass: march the surface texture, light it from the sun
 
