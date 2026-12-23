@@ -14,7 +14,8 @@ const SLOW_SPEED = 28
 const FAST_SPEED = 66
 
 export interface ChaseCamera {
-  follow: (surfer: SurferState, surface: CloudSurface, seconds: number) => Camera
+  // sideShift moves the surfer that many metres to the right of the picture's middle
+  follow: (surfer: SurferState, surface: CloudSurface, seconds: number, sideShift?: number) => Camera
   shake: (strength: number) => void
 }
 
@@ -34,7 +35,7 @@ export const createChaseCamera = (surfer: SurferState): ChaseCamera => {
       shakeStrength = Math.max(shakeStrength, strength)
     },
 
-    follow: (currentSurfer, surface, seconds) => {
+    follow: (currentSurfer, surface, seconds, sideShift = 0) => {
       const { position, velocity, lean, isAirborne } = currentSurfer
       const travelYaw = Math.atan2(velocity.x, velocity.z)
       yaw = approach(yaw, travelYaw * 0.82, 3.4, seconds)
@@ -49,10 +50,11 @@ export const createChaseCamera = (surfer: SurferState): ChaseCamera => {
       const forward = vector(Math.sin(yaw), 0, Math.cos(yaw))
       const right = vector(forward.z, 0, -forward.x)
       const distanceBehind = DISTANCE_BEHIND + airShare * 2.2 - speedShare * 0.9
+      const eyeShift = lean * 0.7 + sideShift
       const eye: Vector3 = {
-        x: position.x - forward.x * distanceBehind - right.x * lean * 0.7,
+        x: position.x - forward.x * distanceBehind - right.x * eyeShift,
         y: followedHeight + HEIGHT_ABOVE + airShare * 0.5,
-        z: position.z - forward.z * distanceBehind - right.z * lean * 0.7,
+        z: position.z - forward.z * distanceBehind - right.z * eyeShift,
       }
       eye.y = Math.max(eye.y, surface.heightAt(eye.x, eye.z) + LOWEST_CLEARANCE)
       const shakeOffset = vector(
@@ -62,9 +64,9 @@ export const createChaseCamera = (surfer: SurferState): ChaseCamera => {
       )
       const lookAhead = 9
       const target: Vector3 = {
-        x: position.x + forward.x * lookAhead,
+        x: position.x + forward.x * lookAhead - right.x * sideShift,
         y: lerp(followedHeight + 1.9, position.y + 1.1, 0.5 + airShare * 0.3),
-        z: position.z + forward.z * lookAhead,
+        z: position.z + forward.z * lookAhead - right.z * sideShift,
       }
       const shakenEye = add(eye, shakeOffset)
       return {

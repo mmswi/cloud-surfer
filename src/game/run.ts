@@ -89,9 +89,9 @@ const FLIP_POINTS = 160
 const LONG_AIR_SECONDS = 1.5
 const LONG_AIR_POINTS = 80
 
-export const createRun = (surface: CloudSurface): Run => ({
-  surfer: createSurfer(surface, 0),
-  distance: 0,
+export const createRun = (surface: CloudSurface, startZ = 0): Run => ({
+  surfer: createSurfer(surface, startZ),
+  distance: startZ,
   score: 0,
   multiplier: 1,
   secondsUntilMultiplierDrops: 0,

@@ -96,6 +96,8 @@ const findSunOnScreen = ({ basis, tangentOfHalfFov }: Camera, palette: SkyPalett
 
 export interface Renderer {
   render: (scene: FrameScene) => void
+  // Must follow a change of course, or the baked holes of the old one stay visible
+  forgetSurface: () => void
 }
 
 export const createRenderer = (canvas: HTMLCanvasElement, surface: CloudSurface): Renderer => {
@@ -136,6 +138,11 @@ export const createRenderer = (canvas: HTMLCanvasElement, surface: CloudSurface)
   }
 
   return {
+    forgetSurface: () => {
+      surfaceTexture.forgetRows()
+      previousViewProjection = null
+    },
+
     render: (frameScene) => {
       const { camera, figure, courseObjects, particles, newWakeMarks, palette, time, flowShare } = frameScene
       const { scene, clouds, composite } = findTargetsForCanvasSize()

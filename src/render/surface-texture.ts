@@ -26,6 +26,7 @@ const columnPositions = Array.from({ length: COLUMN_COUNT }, (_, column) => colu
 export interface SurfaceTexture {
   binding: TextureBinding
   bakeRowsAround: (z: number) => void
+  forgetRows: () => void
   paintWake: (x: number, z: number, radius: number, strength: number) => void
 }
 
@@ -83,6 +84,11 @@ export const createSurfaceTexture = (gl: WebGL2RenderingContext, surface: CloudS
       }
       firstBakedRow = firstNeededRow
       endOfBakedRows = endOfNeededRows
+    },
+
+    forgetRows: () => {
+      firstBakedRow = 0
+      endOfBakedRows = 0
     },
 
     paintWake: (x, z, radius, strength) => {

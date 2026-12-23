@@ -3,12 +3,67 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f3b98a" />
+    <meta name="theme-color" content="#c9a4a0" />
+    <meta name="description" content="Surf an endless sea of clouds and stay ahead of the storm." />
     <title>Cloud Surfer</title>
     <link rel="stylesheet" href="./src/styles.css" />
   </head>
-  <body>
-    <canvas id="game-canvas"></canvas>
+  <body data-phase="title">
+    <canvas id="game-canvas" aria-label="Cloud Surfer game view"></canvas>
+
+    <div class="riding-hud" aria-hidden="true">
+      <div class="distance"><span id="distance-value">0</span><small>m</small></div>
+      <div class="score">
+        <span id="score-value">0</span>
+        <strong id="multiplier-value"></strong>
+      </div>
+      <div class="call-outs" id="call-outs"></div>
+      <p class="hint" id="hint"></p>
+      <div class="gauges">
+        <div class="storm-track" id="storm-track">
+          <span class="storm-front" id="storm-front">
+            <svg viewBox="0 0 48 40" width="42" height="35">
+              <path d="M13 27a8 8 0 0 1-1-16 12 12 0 0 1 22-3 9.500 9.500 0 0 1 2 19z" fill="currentColor" />
+              <path d="m25 20-8 10h6l-3 9 10-12h-6l3-7z" fill="#ffd36b" />
+            </svg>
+          </span>
+          <span class="storm-line"></span>
+          <span class="storm-rider"></span>
+        </div>
+        <div class="flow-track"><span id="flow-fill"></span></div>
+      </div>
+    </div>
+
+    <main class="screen title-screen">
+      <h1>Cloud<br />Surfer</h1>
+      <p class="pitch">The storm is behind you. The clouds go on forever.</p>
+      <button type="button" id="ride-button">Ride</button>
+      <dl class="controls keyboard-controls">
+        <div><dt>← →</dt><dd>carve, or spin in the air</dd></div>
+        <div><dt>↓</dt><dd>dive down slopes for speed</dd></div>
+        <div><dt>Space</dt><dd>jump</dd></div>
+        <div><dt>↑</dt><dd>backflip</dd></div>
+      </dl>
+      <dl class="controls touch-controls">
+        <div><dt>Left thumb</dt><dd>drag to carve and spin</dd></div>
+        <div><dt>Right thumb</dt><dd>tap to jump, hold to dive, pull up to flip</dd></div>
+      </dl>
+    </main>
+
+    <section class="screen paused-screen" aria-label="Paused">
+      <h2>Paused</h2>
+      <button type="button" id="resume-button">Keep riding</button>
+    </section>
+
+    <section class="screen ended-screen" aria-live="polite">
+      <h2 id="ending-title"></h2>
+      <p class="final-distance"><span id="final-distance"></span><small>m</small></p>
+      <p class="final-details" id="final-details"></p>
+      <button type="button" id="again-button">Ride again</button>
+    </section>
+
+    <button type="button" class="sound-button" id="sound-button" aria-pressed="true">Sound on</button>
+    <div class="whiteout" id="whiteout"></div>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>
