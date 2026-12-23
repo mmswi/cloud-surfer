@@ -62,6 +62,8 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
   const prefersStillness = window.matchMedia('(prefers-reduced-motion: reduce)')
 
   let phase: Phase = PHASES.title
+  // True while the whiteout hides the change to a new run; the old run must not show its ending then
+  let isRideStarting = false
   let run: Run = createRun(surface, startZ)
   let updateFigure = createSurferFigure(run.surfer)
   let chaseCamera = createChaseCamera(run.surfer)
@@ -100,12 +102,14 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
   const ride = (): void => {
     const canStart = phase === PHASES.title || phase === PHASES.ended
     if (!canStart) return
+    isRideStarting = true
     sound.unlock()
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     hud.setWhiteout(true)
     changePhase(PHASES.riding)
     window.setTimeout(() => {
       resetRun()
+      isRideStarting = false
       hints = bestDistance < HINTS_UNTIL_BEST_DISTANCE ? createFirstRideHints() : null
       hud.setWhiteout(false)
     }, WHITEOUT_SECONDS * 1000)
@@ -218,7 +222,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
     run = { ...run, surfer }
     figure = updateFigure({ surfer, input: HANDS_OFF, events, surface, seconds })
     secondsSinceEnding += seconds
-    if (secondsSinceEnding < END_SCREEN_DELAY_SECONDS) return
+    if (secondsSinceEnding < END_SCREEN_DELAY_SECONDS || isRideStarting) return
     if (phase === PHASES.riding) showEnding()
     else if (phase === PHASES.title) resetRun()
   }
