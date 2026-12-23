@@ -38,6 +38,7 @@ const LIGHT_VIEW_DISTANCE = 320
 const WHITEOUT_SECONDS = 0.35
 const HINTS_UNTIL_BEST_DISTANCE = 1500
 const HOLE_WARNING_DISTANCE = 110
+const UPRIGHT_VIEW_GAIN = 0.35
 const END_SCREEN_DELAY_SECONDS = 1.3
 const HANDS_OFF: SurferInput = { steer: 0, isDiving: false, isFlipping: false, isJumping: false }
 
@@ -185,6 +186,12 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
     if (hasJustDived) splashWhale(particles, previousLeap)
   }
 
+  // An upright phone shows a narrow strip of the canyon, so the camera takes in more from every side
+  const widenForUprightScreen = (view: Camera): Camera => {
+    const uprightness = clamp(canvas.clientHeight / canvas.clientWidth - 1, 0, 1)
+    return { ...view, tangentOfHalfFov: view.tangentOfHalfFov * (1 + uprightness * UPRIGHT_VIEW_GAIN) }
+  }
+
   // A hole hides behind the crest in front of it. Two tall flags on the lip show it in time.
   const placeWarningFlags = (hole: CloudHole): WarningFlag[] =>
     [-1, 1].map((side) => {
@@ -236,7 +243,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
       const isWatchingFall = run.ending === RUN_ENDINGS.fell
       camera = isWatchingFall
         ? chaseCamera.watchFall(surfer, camera)
-        : chaseCamera.follow(surfer, surface, seconds, sideShift)
+        : widenForUprightScreen(chaseCamera.follow(surfer, surface, seconds, sideShift))
 
       const isLostInStorm = run.ending === RUN_ENDINGS.storm
       stormDarkness = approach(stormDarkness, isLostInStorm ? 1.25 : smoothstep(110, 10, run.stormGap), 3, seconds)
