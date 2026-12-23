@@ -152,9 +152,10 @@ button:focus-visible {
   }
 }
 
+/* At the top, because the surfer rides low in the picture */
 .hint {
   position: absolute;
-  bottom: 7.5rem;
+  top: max(1.4rem, env(safe-area-inset-top));
   left: 50%;
   padding: 0.55em 1.1em;
   border-radius: 999px;
@@ -396,12 +397,6 @@ h2 {
     margin-top: 0;
     font-size: 0.85rem;
   }
-
-  /* The surfer fills the lower half of a phone held sideways */
-  .hint {
-    top: 1.2rem;
-    bottom: auto;
-  }
 }
 
 /* Upright screens keep the middle free for the surfer: words above, button below */
@@ -427,6 +422,7 @@ h2 {
 
 @media (max-width: 560px) {
   .hint {
+    top: 6.5rem;
     white-space: normal;
     width: 80vw;
     text-align: center;
