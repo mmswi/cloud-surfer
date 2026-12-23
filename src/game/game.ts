@@ -2,6 +2,7 @@
 //
 // The title screen is a real run ridden by the autopilot. Pressing Ride throws it away and starts a
 // new one on a new course.
+import { createLightning } from '../effects/lightning.ts'
 import { createParticleSystem } from '../effects/particles.ts'
 import { showRunEvents, splashWhale, toLightParticles } from '../effects/run-effects.ts'
 import { createSpray } from '../effects/spray.ts'
@@ -76,7 +77,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
   let bestDistance = readBestDistance()
   let secondsSinceEnding = 0
   let stormDarkness = 0
-  let lightningFlash = 0
+  let lightning = createLightning()
   let flowShare = 0
   let time = 0
 
@@ -95,7 +96,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
     particles.clear()
     newWakeMarks = []
     secondsSinceEnding = 0
-    lightningFlash = 0
+    lightning = createLightning()
     whaleLeap = null
   }
 
@@ -252,9 +253,8 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
       const isLostInStorm = run.ending === RUN_ENDINGS.storm
       stormDarkness = approach(stormDarkness, isLostInStorm ? 1.25 : smoothstep(110, 10, run.stormGap), 3, seconds)
       flowShare = approach(flowShare, Number(isInFlow(run)), 5, seconds)
-      const isLightningStriking = Math.random() < stormDarkness * seconds * 0.8
-      if (isLightningStriking && phase === PHASES.riding) sound.playThunder(stormDarkness)
-      lightningFlash = isLightningStriking ? stormDarkness : approach(lightningFlash, 0, 9, seconds)
+      const { isStriking, flash } = lightning.step(stormDarkness, seconds)
+      if (isStriking && phase === PHASES.riding) sound.playThunder(stormDarkness)
 
       sound.follow({
         isRiding: phase === PHASES.riding && !run.ending,
@@ -284,7 +284,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
         newWakeMarks,
         palette: findSkyAt(run.distance),
         stormDarkness,
-        lightningFlash,
+        lightningFlash: flash,
         flowShare,
         time,
         frameSeconds,
