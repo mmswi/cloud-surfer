@@ -24,7 +24,7 @@ const findElement = (id: string): HTMLElement => {
 interface HudHandlers {
   onRide: () => void
   onResume: () => void
-  onToggleSound: () => boolean
+  onToggleSound: () => void
 }
 
 export interface FinishedRun {
@@ -39,6 +39,7 @@ export interface Hud {
   showEvents: (events: readonly RunEvent[]) => void
   showHint: (hint: string | null) => void
   showResult: (finished: FinishedRun) => void
+  showSound: (isOn: boolean) => void
   setWhiteout: (isWhite: boolean) => void
 }
 
@@ -56,11 +57,7 @@ export const createHud = ({ onRide, onResume, onToggleSound }: HudHandlers): Hud
   findElement('ride-button').addEventListener('click', onRide)
   findElement('again-button').addEventListener('click', onRide)
   findElement('resume-button').addEventListener('click', onResume)
-  soundButton.addEventListener('click', () => {
-    const isSoundOn = onToggleSound()
-    soundButton.textContent = isSoundOn ? 'Sound on' : 'Sound off'
-    soundButton.setAttribute('aria-pressed', String(isSoundOn))
-  })
+  soundButton.addEventListener('click', onToggleSound)
 
   const callOut = (title: string, points: number | null): void => {
     const element = document.createElement('p')
@@ -117,6 +114,11 @@ export const createHud = ({ onRide, onResume, onToggleSound }: HudHandlers): Hud
         ? `Your longest ride yet. Score ${formatNumber(run.score)}.`
         : `Score ${formatNumber(run.score)}. Longest ride ${formatNumber(bestDistance)} m.`
       findElement('again-button').focus({ preventScroll: true })
+    },
+
+    showSound: (isOn) => {
+      soundButton.textContent = isOn ? 'Sound on' : 'Sound off'
+      soundButton.setAttribute('aria-pressed', String(isOn))
     },
 
     setWhiteout: (isWhite) => {

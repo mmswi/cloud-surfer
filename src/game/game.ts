@@ -6,14 +6,15 @@ import { createParticleSystem } from '../effects/particles.ts'
 import { showRunEvents, toLightParticles } from '../effects/run-effects.ts'
 import { createSpray } from '../effects/spray.ts'
 import { startFrameLoop } from '../frame-loop.ts'
-import { approach, smoothstep } from '../math/scalar.ts'
+import { approach, clamp, smoothstep } from '../math/scalar.ts'
 import { createPlayerInput } from '../player-input.ts'
 import type { Camera, WakeMark } from '../render/renderer.ts'
 import { createRenderer } from '../render/renderer.ts'
+import { createSound } from '../sound/sound.ts'
 import { createChaseCamera } from '../surfer/chase-camera.ts'
 import { createSurferFigure } from '../surfer/surfer-figure.ts'
 import type { SurferInput } from '../surfer/surfer.ts'
-import { stepSurfer } from '../surfer/surfer.ts'
+import { findSpeed, stepSurfer } from '../surfer/surfer.ts'
 import type { Phase } from '../ui/hud.ts'
 import { createHud, PHASES } from '../ui/hud.ts'
 import { createCloudSurface } from '../world/cloud-surface.ts'
@@ -49,6 +50,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
   course = startNewCourse()
   const renderer = createRenderer(canvas, surface)
   const playerInput = createPlayerInput(canvas)
+  const sound = createSound()
 
   let phase: Phase = PHASES.title
   let run: Run = createRun(surface, startZ)
@@ -87,6 +89,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
   const ride = (): void => {
     const canStart = phase === PHASES.title || phase === PHASES.ended
     if (!canStart) return
+    sound.unlock()
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     hud.setWhiteout(true)
     changePhase(PHASES.riding)
@@ -102,7 +105,13 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
     else if (phase === PHASES.paused) changePhase(PHASES.riding)
   }
 
-  const hud = createHud({ onRide: ride, onResume: togglePause, onToggleSound: () => true })
+  const toggleSound = (): void => {
+    sound.unlock()
+    hud.showSound(sound.toggle())
+  }
+
+  const hud = createHud({ onRide: ride, onResume: togglePause, onToggleSound: toggleSound })
+  hud.showSound(sound.isOn())
 
   const showEnding = (): void => {
     const isNewBest = run.distance > bestDistance
@@ -119,6 +128,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
     if (event.repeat || event.target instanceof HTMLButtonElement) return
     const isStartKey = event.code === 'Space' || event.code === 'Enter'
     if (isStartKey) ride()
+    if (event.code === 'KeyM') toggleSound()
     if (event.code === 'Escape' || event.code === 'KeyP') togglePause()
   })
   document.addEventListener('visibilitychange', () => {
@@ -134,6 +144,8 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
     showRunEvents(particles, step.events, run.surfer)
     if (phase === PHASES.riding) {
       hud.showEvents(step.events)
+      sound.playSurferEvents(step.surferEvents)
+      sound.playRunEvents(step.events)
       hud.showHint(hints?.step({ input, surfer: run.surfer, events: step.surferEvents, seconds }) ?? null)
     }
     if (!run.surfer.isAirborne) {
@@ -177,7 +189,17 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
       stormDarkness = approach(stormDarkness, isLostInStorm ? 1.25 : smoothstep(110, 10, run.stormGap), 3, seconds)
       flowShare = approach(flowShare, Number(isInFlow(run)), 5, seconds)
       const isLightningStriking = Math.random() < stormDarkness * seconds * 0.8
+      if (isLightningStriking && phase === PHASES.riding) sound.playThunder(stormDarkness)
       lightningFlash = isLightningStriking ? stormDarkness : approach(lightningFlash, 0, 9, seconds)
+
+      sound.follow({
+        isRiding: phase === PHASES.riding && !run.ending,
+        speedShare: smoothstep(18, 62, findSpeed(surfer)),
+        carve: clamp(surfer.lean * 0.6 + surfer.slip, -1, 1),
+        isAirborne: surfer.isAirborne,
+        stormDarkness,
+        flowShare,
+      })
 
       const { z } = surfer.position
       const { spires, halos } = course.findStretch(z - 40, z + VIEW_DISTANCE)
