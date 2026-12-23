@@ -64,6 +64,7 @@ describe('run', () => {
     const { run, eventTypes } = play(createFixedCourse({ spires: [rock] }), 3.4)
 
     expect(eventTypes).toContain(RUN_EVENTS.hitRock)
+    expect(run.brokenRockIds.size).toBe(0)
     expect(run.multiplier).toBe(1)
     expect(run.stormGap).toBeLessThan(START_STORM_GAP - 10)
     expect(run.ending).toBeNull()
@@ -96,16 +97,17 @@ describe('run', () => {
     expect(run.ending).toBe(RUN_ENDINGS.fell)
   })
 
-  test('the light that fills the charge starts flow, and flow rides through rock', () => {
+  test('the light that fills the charge starts flow, and flow breaks the rock in the way', () => {
     const course = createFixedCourse({
       lights: [{ id: 'a', position: onPath(40, 1) }],
       spires: [{ id: 'rock', position: onPath(90), radius: 4, height: 20, shape: 0 }],
     })
-    const { eventTypes } = play(course, 4, () => NO_INPUT, { flowCharge: 0.99 })
+    const { run, eventTypes } = play(course, 4, () => NO_INPUT, { flowCharge: 0.99 })
 
     expect(eventTypes).toContain(RUN_EVENTS.flowStarted)
     expect(eventTypes).toContain(RUN_EVENTS.brokeRock)
     expect(eventTypes).not.toContain(RUN_EVENTS.hitRock)
+    expect([...run.brokenRockIds]).toEqual(['rock'])
   })
 
   test('is survivable: the autopilot rides three kilometres on most courses', () => {

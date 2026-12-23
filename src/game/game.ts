@@ -236,7 +236,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
     onRender: (frameSeconds) => {
       const isPaused = phase === PHASES.paused
       const seconds = isPaused ? 0 : frameSeconds
-      const { surfer, spentIds } = run
+      const { surfer, spentIds, brokenRockIds } = run
       // On a wide title screen the text is on the left, so the demo rides on the right
       const hasTextBeside = phase === PHASES.title && canvas.clientWidth > canvas.clientHeight
       const sideShift = hasTextBeside ? 3.4 : 0
@@ -268,7 +268,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
         camera,
         figure,
         courseObjects: {
-          spires,
+          spires: spires.filter((spire) => !brokenRockIds.has(spire.id)),
           halos,
           balloons,
           whaleLeap,

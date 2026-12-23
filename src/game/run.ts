@@ -53,6 +53,8 @@ export interface Run {
   flowSecondsLeft: number
   // Lights, halos and rocks already dealt with
   spentIds: ReadonlySet<string>
+  // Rocks smashed in flow. They are gone, while a rock that was only hit or passed still stands.
+  brokenRockIds: ReadonlySet<string>
   ending: RunEnding | null
 }
 
@@ -109,6 +111,7 @@ export const createRun = (surface: CloudSurface, startZ = 0): Run => ({
   flowCharge: 0,
   flowSecondsLeft: 0,
   spentIds: new Set(),
+  brokenRockIds: new Set(),
   ending: null,
 })
 
@@ -256,6 +259,7 @@ export const stepRun = ({ run, input, course, surface, seconds }: RunStepArgs): 
     if (clearance <= 0) {
       spend(spire.id)
       if (hasFlow) {
+        next.brokenRockIds = new Set([...next.brokenRockIds, spire.id])
         award(HALO_POINTS, 0)
         events.push({ type: RUN_EVENTS.brokeRock, position: body })
         continue
