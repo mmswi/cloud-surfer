@@ -36,6 +36,8 @@ import { createRun, isInFlow, RUN_ENDINGS, RUN_EVENTS, stepRun } from './run.ts'
 const VIEW_DISTANCE = 750
 const LIGHT_VIEW_DISTANCE = 320
 const WHITEOUT_SECONDS = 0.35
+const HINTS_UNTIL_BEST_DISTANCE = 1500
+const HOLE_WARNING_DISTANCE = 110
 const END_SCREEN_DELAY_SECONDS = 1.3
 const HANDS_OFF: SurferInput = { steer: 0, isDiving: false, isFlipping: false, isJumping: false }
 
@@ -103,7 +105,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
     changePhase(PHASES.riding)
     window.setTimeout(() => {
       resetRun()
-      hints = bestDistance < 400 ? createFirstRideHints() : null
+      hints = bestDistance < HINTS_UNTIL_BEST_DISTANCE ? createFirstRideHints() : null
       hud.setWhiteout(false)
     }, WHITEOUT_SECONDS * 1000)
   }
@@ -155,7 +157,13 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
       hud.showEvents(step.events)
       sound.playSurferEvents(step.surferEvents)
       sound.playRunEvents(step.events)
-      hud.showHint(hints?.step({ input, surfer: run.surfer, events: step.surferEvents, seconds }) ?? null)
+      const { z } = run.surfer.position
+      const isHoleAhead = course.findStretch(z, z + HOLE_WARNING_DISTANCE + 50).holes.some((hole) => {
+        const metresToLip = hole.z - hole.halfLength - z
+        return metresToLip > 0 && metresToLip < HOLE_WARNING_DISTANCE
+      })
+      const hint = hints?.step({ input, surfer: run.surfer, events: step.surferEvents, isHoleAhead, seconds })
+      hud.showHint(hint ?? null)
     }
     if (!run.surfer.isAirborne) {
       const { x, z } = run.surfer.position

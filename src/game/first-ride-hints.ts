@@ -30,11 +30,25 @@ const HINTS: readonly Hint[] = [
   },
 ]
 
+// Shown before every hole, whatever hint was on screen: the one mistake that ends a first ride
+const HOLE_WARNING = {
+  text: 'Red flags mean a hole. Space to jump it',
+  touchText: 'Red flags mean a hole. Tap right to jump it',
+} as const
+
 const SHORTEST_HINT_SECONDS = 1.4
 const PAUSE_BETWEEN_HINTS_SECONDS = 0.8
 
+interface HintStepArgs {
+  input: SurferInput
+  surfer: SurferState
+  events: readonly SurferEvent[]
+  isHoleAhead: boolean
+  seconds: number
+}
+
 export interface FirstRideHints {
-  step: (args: { input: SurferInput; surfer: SurferState; events: readonly SurferEvent[]; seconds: number }) => string | null
+  step: (args: HintStepArgs) => string | null
 }
 
 // Each hint waits until its move has been done once. A player who already knows a move never reads it.
@@ -45,7 +59,8 @@ export const createFirstRideHints = (): FirstRideHints => {
   let secondsOnHint = -PAUSE_BETWEEN_HINTS_SECONDS
 
   return {
-    step: ({ input, surfer, events, seconds }) => {
+    step: ({ input, surfer, events, isHoleAhead, seconds }) => {
+      if (isHoleAhead) return isTouchScreen ? HOLE_WARNING.touchText : HOLE_WARNING.text
       if (shownIndex >= HINTS.length) return null
       secondsOnHint += seconds
       HINTS.forEach((hint, index) => {
