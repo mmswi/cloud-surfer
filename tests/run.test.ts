@@ -11,7 +11,9 @@ const STEP_SECONDS = 1 / 120
 const NO_INPUT: SurferInput = { steer: 0, isDiving: false, isFlipping: false, isJumping: false }
 
 const createFixedCourse = (parts: Partial<CourseStretch>): Course => {
-  const stretch: CourseStretch = { holes: [], spires: [], lights: [], halos: [], ...parts }
+  const stretch: CourseStretch = {
+    holes: [], spires: [], lights: [], halos: [], balloons: [], whales: [], ...parts,
+  }
   return { findStretch: () => stretch, findHolesNear: () => stretch.holes }
 }
 
@@ -65,6 +67,26 @@ describe('run', () => {
     expect(run.multiplier).toBe(1)
     expect(run.stormGap).toBeLessThan(START_STORM_GAP - 10)
     expect(run.ending).toBeNull()
+  })
+
+  test('a balloon throws the surfer higher than a jump and does no harm', () => {
+    const balloon = { id: 'balloon', position: onPath(60), radius: 4, colorSeed: 0 }
+    let highestClearance = 0
+    const { eventTypes, run } = play(createFixedCourse({ balloons: [balloon] }), 4, ({ surfer }) => {
+      const { x, y, z } = surfer.position
+      highestClearance = Math.max(highestClearance, y - smoothSurface.heightAt(x, z))
+      return NO_INPUT
+    })
+
+    expect(eventTypes).toContain(RUN_EVENTS.balloonBounced)
+    expect(highestClearance).toBeGreaterThan(8)
+    expect(run.stormGap).toBeGreaterThan(START_STORM_GAP - 10)
+  })
+
+  test('riding past a leaping whale pays once', () => {
+    const { eventTypes } = play(createFixedCourse({ whales: [{ id: 'whale', z: 80, side: 1 }] }), 5)
+
+    expect(eventTypes.filter((type) => type === RUN_EVENTS.whalePassed)).toHaveLength(1)
   })
 
   test('falling through a hole ends the run', () => {

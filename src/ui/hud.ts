@@ -94,6 +94,7 @@ export const createHud = ({ onRide, onResume, onToggleSound }: HudHandlers): Hud
         if (event.type === RUN_EVENTS.trickLanded) callOut(event.name, event.points)
         if (event.type === RUN_EVENTS.haloCrossed) callOut('Through the halo', event.points)
         if (event.type === RUN_EVENTS.passedRockClosely) callOut('Close call', event.points)
+        if (event.type === RUN_EVENTS.whalePassed) callOut('Under the whale', event.points)
         if (event.type === RUN_EVENTS.flowStarted) callOut('Flow!', null)
         const isWorthCalling =
           event.type === RUN_EVENTS.lightCollected && event.streak % LIGHT_STREAK_WORTH_CALLING === 0

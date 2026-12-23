@@ -47,3 +47,96 @@ export const buildTorusMesh = (tubeRadius: number): MeshPositions => {
     return [Math.cos(around) * radius, Math.sin(around) * radius, Math.sin(tube) * tubeRadius]
   })
 }
+
+// A hot-air balloon around its own centre, radius 1, with the basket hanging below
+export const buildBalloonMesh = (): MeshPositions => {
+  const sideCount = 24
+  const ringCount = 16
+  const envelope = buildGridMesh(sideCount, ringCount, (column, row) => {
+    const around = (column / sideCount) * Math.PI * 2
+    const fromTop = (row / ringCount) * Math.PI
+    const isLowerHalf = fromTop > Math.PI / 2
+    const radius = Math.max(0.16, Math.sin(fromTop)) * (row === 0 ? 0 : 1)
+    const height = Math.cos(fromTop) * (isLowerHalf ? 1.3 : 1)
+    return [Math.cos(around) * radius, height, Math.sin(around) * radius]
+  })
+  const basket = buildGridMesh(4, 1, (column, row) => {
+    const around = (column / 4) * Math.PI * 2
+    return [Math.cos(around) * 0.17, -1.85 + row * 0.24, Math.sin(around) * 0.17]
+  })
+  return new Float32Array([...envelope, ...basket])
+}
+
+const whaleThicknessAt = (bodyShare: number): number => {
+  // Blunt head, widest at a third of the length, thin before the tail
+  const head = Math.sqrt(Math.min(1, bodyShare / 0.16))
+  const tail = lerp(1, 0.09, Math.max(0, (bodyShare - 0.3) / 0.7) ** 1.15)
+  return 0.155 * head * tail
+}
+
+// A whale of length 1 along z, nose at +0.5. The shader bends the body as it leaps.
+export const buildWhaleMesh = (): MeshPositions => {
+  const sideCount = 28
+  const ringCount = 44
+  const body = buildGridMesh(sideCount, ringCount, (column, row) => {
+    const bodyShare = row / ringCount
+    const around = (column / sideCount) * Math.PI * 2
+    const thickness = whaleThicknessAt(bodyShare)
+    const isBelly = Math.sin(around) < 0
+    return [
+      Math.cos(around) * thickness,
+      Math.sin(around) * thickness * (isBelly ? 0.85 : 0.95),
+      0.5 - bodyShare,
+    ]
+  })
+
+  // Fins and flukes are thin closed blades: across from root to tip, along from front to back edge
+  const buildBlade = (pointAt: (tipShare: number, chordShare: number) => readonly [number, number, number]): number[] => {
+    const upper = buildGridMesh(10, 4, (column, row) => {
+      const [x, y, z] = pointAt(column / 10, row / 4)
+      return [x, y + Math.sin((row / 4) * Math.PI) * 0.011 * (1 - column / 10), z]
+    })
+    const lower = buildGridMesh(10, 4, (column, row) => {
+      const [x, y, z] = pointAt(column / 10, row / 4)
+      return [x, y - Math.sin((row / 4) * Math.PI) * 0.011 * (1 - column / 10), z]
+    })
+    return [...upper, ...lower]
+  }
+  const blades = [-1, 1].flatMap((side) => [
+    ...buildBlade((tipShare, chordShare) => [
+      side * (0.1 + tipShare * 0.27),
+      -0.05 - tipShare * 0.07,
+      0.2 - tipShare * 0.16 - chordShare * 0.1 * (1 - tipShare * 0.85),
+    ]),
+    ...buildBlade((tipShare, chordShare) => [
+      side * tipShare * 0.19,
+      tipShare * 0.012,
+      -0.46 - tipShare * 0.11 - chordShare * 0.085 * (1 - tipShare * 0.9),
+    ]),
+  ])
+  return new Float32Array([...body, ...blades])
+}
+
+// Two bent wings and a sliver of body; the shader flaps everything away from the middle
+export const buildBirdMesh = (): MeshPositions =>
+  new Float32Array(
+    [-1, 1].flatMap((side) => [
+      0, 0, 0.3, side * 0.55, 0.08, 0.12, 0, 0, -0.18,
+      side * 0.55, 0.08, 0.12, side * 0.5, 0.06, -0.1, 0, 0, -0.18,
+      side * 0.55, 0.08, 0.12, side * 1.25, 0, -0.22, side * 0.5, 0.06, -0.1,
+      0, 0.05, 0.42, side * 0.07, 0, 0.1, 0, 0.03, -0.45,
+    ]),
+  )
+
+// A pole with a pennant at its top; the shader makes the pennant flutter
+export const buildFlagMesh = (): MeshPositions => {
+  const pole = buildGridMesh(5, 1, (column, row) => {
+    const around = (column / 5) * Math.PI * 2
+    return [Math.cos(around) * 0.06, lerp(-2, 7, row), Math.sin(around) * 0.06]
+  })
+  const pennant = buildGridMesh(10, 2, (column, row) => {
+    const alongShare = column / 10
+    return [alongShare * 2.9, 6.9 - (row / 2) * 1.5 * (1 - alongShare) - alongShare * 0.75, 0]
+  })
+  return new Float32Array([...pole, ...pennant])
+}

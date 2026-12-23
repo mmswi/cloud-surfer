@@ -30,6 +30,7 @@ export interface Sound {
   playSurferEvents: (events: readonly SurferEvent[]) => void
   playRunEvents: (events: readonly RunEvent[]) => void
   playThunder: (closeness: number) => void
+  playWhaleSong: () => void
 }
 
 interface NoiseLayer {
@@ -180,6 +181,9 @@ export const createSound = (): Sound => {
         }
         if (event.type === RUN_EVENTS.haloCrossed) playChord([74, 78, 81, 86, 90], 0.11, 0.055)
         if (event.type === RUN_EVENTS.trickLanded) playChord([69, 74, 78], 0.12, 0.03)
+        if (event.type === RUN_EVENTS.balloonBounced) {
+          playTone(output, { frequency: 140, endFrequency: 560, startTime, duration: 0.4, volume: 0.3, wetShare: 0.3 })
+        }
         if (event.type === RUN_EVENTS.passedRockClosely) playChord([81, 88], 0.09, 0.06)
         if (event.type === RUN_EVENTS.flowStarted) playChord([62, 66, 69, 74, 78, 81, 86], 0.12, 0.05)
         if (event.type === RUN_EVENTS.hitRock || event.type === RUN_EVENTS.brokeRock) {
@@ -188,6 +192,21 @@ export const createSound = (): Sound => {
             noise, filterType: 'lowpass', frequency: 2600, endFrequency: 100, startTime, duration: 0.7, volume: 0.5,
           })
         }
+      }
+    },
+
+    playWhaleSong: () => {
+      if (!engine) return
+      const { output } = engine
+      const { currentTime } = output.context
+      const calls = [
+        { frequency: 147, endFrequency: 294, delay: 0, duration: 1.7 },
+        { frequency: 330, endFrequency: 185, delay: 1.3, duration: 2.2 },
+      ]
+      for (const { frequency, endFrequency, delay, duration } of calls) {
+        playTone(output, {
+          frequency, endFrequency, startTime: currentTime + delay, attack: 0.35, duration, volume: 0.16, wetShare: 1,
+        })
       }
     },
 

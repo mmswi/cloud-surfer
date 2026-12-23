@@ -18,6 +18,8 @@ export const RUN_EVENTS = {
   hitRock: 'hitRock',
   passedRockClosely: 'passedRockClosely',
   brokeRock: 'brokeRock',
+  balloonBounced: 'balloonBounced',
+  whalePassed: 'whalePassed',
   flowStarted: 'flowStarted',
   flowEnded: 'flowEnded',
   ended: 'ended',
@@ -30,6 +32,8 @@ export type RunEvent =
   | { type: typeof RUN_EVENTS.hitRock }
   | { type: typeof RUN_EVENTS.passedRockClosely; points: number }
   | { type: typeof RUN_EVENTS.brokeRock; position: Vector3 }
+  | { type: typeof RUN_EVENTS.balloonBounced; position: Vector3 }
+  | { type: typeof RUN_EVENTS.whalePassed; points: number }
   | { type: typeof RUN_EVENTS.flowStarted }
   | { type: typeof RUN_EVENTS.flowEnded }
   | { type: typeof RUN_EVENTS.ended; ending: RunEnding }
@@ -77,6 +81,10 @@ const HALO_SPEED_BOOST = 11
 const CLOSE_PASS_METRES = 1.9
 const CLOSE_PASS_POINTS = 40
 const BODY_RADIUS = 0.55
+const BALLOON_THROW_SPEED = 20
+const BALLOON_PUSH = 1.12
+const BALLOON_POINTS = 50
+const WHALE_POINTS = 250
 const ROCK_STORM_PENALTY = 14
 const CRASH_STORM_PENALTY = 8
 const LIGHT_STORM_METRES = 1.2
@@ -212,7 +220,7 @@ export const stepRun = ({ run, input, course, surface, seconds }: RunStepArgs): 
   // ---------- What the course holds here ----------
   const { position } = next.surfer
   const body = add(position, vector(0, 1, 0))
-  const { lights, halos, spires } = course.findStretch(position.z - 12, position.z + 12)
+  const { lights, halos, spires, balloons, whales } = course.findStretch(position.z - 12, position.z + 12)
 
   next.secondsSinceLight += seconds
   if (next.secondsSinceLight > LIGHT_STREAK_SECONDS) next.lightStreak = 0
@@ -273,6 +281,28 @@ export const stepRun = ({ run, input, course, surface, seconds }: RunStepArgs): 
         events.push({ type: RUN_EVENTS.passedRockClosely, points })
       }
     }
+  }
+
+  for (const balloon of balloons) {
+    const isTouching = length(subtract(body, balloon.position)) < balloon.radius + BODY_RADIUS + 0.5
+    if (next.spentIds.has(balloon.id) || !isTouching) continue
+    spend(balloon.id)
+    const { velocity } = next.surfer
+    next.surfer = {
+      ...next.surfer,
+      velocity: vector(velocity.x, BALLOON_THROW_SPEED, velocity.z * BALLOON_PUSH),
+      isAirborne: true,
+      airSeconds: 0,
+      secondsSinceGround: Infinity,
+    }
+    award(BALLOON_POINTS, 0.05)
+    events.push({ type: RUN_EVENTS.balloonBounced, position: balloon.position })
+  }
+
+  for (const whale of whales) {
+    if (next.spentIds.has(whale.id) || position.z < whale.z) continue
+    spend(whale.id)
+    events.push({ type: RUN_EVENTS.whalePassed, points: award(WHALE_POINTS, 0.1) })
   }
 
   // ---------- Multiplier, flow, storm ----------

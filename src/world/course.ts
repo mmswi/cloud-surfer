@@ -26,11 +26,28 @@ export interface Halo {
   headingRadians: number
 }
 
+// Half sunk in the cloud: only the round top shows, and it throws whoever hits it
+export interface Balloon {
+  id: string
+  position: Vector3
+  radius: number
+  colorSeed: number
+}
+
+export interface Whale {
+  id: string
+  z: number
+  // 1 leaps from left to right, -1 from right to left
+  side: number
+}
+
 export interface CourseStretch {
   holes: CloudHole[]
   spires: Spire[]
   lights: Light[]
   halos: Halo[]
+  balloons: Balloon[]
+  whales: Whale[]
 }
 
 export interface Course {
@@ -45,6 +62,8 @@ const CREST_SEARCH_LENGTH = 130
 const CREST_SEARCH_STEP = 2
 const CHUNKS_KEPT = 24
 const LIGHT_HEIGHT = 1.2
+const CHUNKS_BETWEEN_WHALES = 6
+const FIRST_WHALE_CHUNK = 4
 
 const SITUATIONS = {
   trail: 'trail',
@@ -52,8 +71,13 @@ const SITUATIONS = {
   spires: 'spires',
   gate: 'gate',
   wallRide: 'wallRide',
+  balloons: 'balloons',
 } as const
 type Situation = (typeof SITUATIONS)[keyof typeof SITUATIONS]
+
+const createEmptyStretch = (): CourseStretch => ({
+  holes: [], spires: [], lights: [], halos: [], balloons: [], whales: [],
+})
 
 const chooseSituation = (random: () => number, difficulty: number): Situation => {
   const weights: Record<Situation, number> = {
@@ -62,6 +86,7 @@ const chooseSituation = (random: () => number, difficulty: number): Situation =>
     spires: lerp(2, 4.4, difficulty),
     gate: lerp(1, 1.8, difficulty),
     wallRide: 1.6,
+    balloons: 1.7,
   }
   const situations = Object.keys(weights) as Situation[]
   const totalWeight = situations.reduce((sum, situation) => sum + weights[situation], 0)
@@ -85,7 +110,7 @@ export const createCourse = (seed: number, heightAt: (x: number, z: number) => n
   }
 
   const buildChunk = (chunkIndex: number): CourseStretch => {
-    const stretch: CourseStretch = { holes: [], spires: [], lights: [], halos: [] }
+    const stretch: CourseStretch = createEmptyStretch()
     if (chunkIndex < 0) return stretch
     const random = createRandom(seed * 7919 + chunkIndex * 104_729)
     const startZ = chunkIndex * CHUNK_LENGTH
@@ -192,6 +217,31 @@ export const createCourse = (seed: number, heightAt: (x: number, z: number) => n
           addLight(side * lerp(10, CANYON_HALF_WIDTH + 21, climb), startZ + 40 + index * 9.5)
         }
       },
+
+      balloons: () => {
+        for (let index = 0; index < 2; index++) {
+          const z = startZ + 45 + index * 100
+          const offset = randomBetween(random, -11, 11)
+          const x = findCanyonCenter(z) + offset
+          stretch.balloons.push({
+            id: `balloon-${chunkIndex}-${index}`,
+            position: { x, y: heightAt(x, z), z },
+            radius: randomBetween(random, 3.6, 4.6),
+            colorSeed: random(),
+          })
+          // Lights hang where the bounce carries the surfer
+          for (let light = 1; light <= 5; light++) {
+            const share = light / 6
+            addLight(offset * (1 - share * 0.5), z + share * 62, 40 * share * (1 - share))
+          }
+        }
+      },
+    }
+
+    const hasWhale = chunkIndex >= FIRST_WHALE_CHUNK && (chunkIndex - FIRST_WHALE_CHUNK) % CHUNKS_BETWEEN_WHALES === 0
+    if (hasWhale) {
+      const side = random() < 0.5 ? -1 : 1
+      stretch.whales.push({ id: `whale-${chunkIndex}`, z: startZ + CHUNK_LENGTH / 2, side })
     }
 
     const isStillCalm = chunkIndex < FIRST_DANGEROUS_CHUNK
@@ -217,13 +267,15 @@ export const createCourse = (seed: number, heightAt: (x: number, z: number) => n
     },
 
     findStretch: (fromZ, toZ) => {
-      const stretch: CourseStretch = { holes: [], spires: [], lights: [], halos: [] }
+      const stretch: CourseStretch = createEmptyStretch()
       for (let index = Math.floor(fromZ / CHUNK_LENGTH); index <= Math.floor(toZ / CHUNK_LENGTH); index++) {
-        const { holes, spires, lights, halos } = getChunk(index)
+        const { holes, spires, lights, halos, balloons, whales } = getChunk(index)
         stretch.holes.push(...holes)
         stretch.spires.push(...spires)
         stretch.lights.push(...lights)
         stretch.halos.push(...halos)
+        stretch.balloons.push(...balloons)
+        stretch.whales.push(...whales)
       }
       return stretch
     },

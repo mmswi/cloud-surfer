@@ -199,6 +199,7 @@ export const createRenderer = (canvas: HTMLCanvasElement, surface: CloudSurface)
         uComposite: composite.colors[0],
         uBloom: bloom,
         uShafts: shafts,
+        uTexel: [1 / composite.width, 1 / composite.height],
         uFrame: frame,
         uStormDarkness: frameScene.stormDarkness,
         uFlowShare: flowShare,

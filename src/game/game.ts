@@ -3,11 +3,12 @@
 // The title screen is a real run ridden by the autopilot. Pressing Ride throws it away and starts a
 // new one on a new course.
 import { createParticleSystem } from '../effects/particles.ts'
-import { showRunEvents, toLightParticles } from '../effects/run-effects.ts'
+import { showRunEvents, splashWhale, toLightParticles } from '../effects/run-effects.ts'
 import { createSpray } from '../effects/spray.ts'
 import { startFrameLoop } from '../frame-loop.ts'
 import { approach, clamp, smoothstep } from '../math/scalar.ts'
 import { createPlayerInput } from '../player-input.ts'
+import type { WarningFlag } from '../render/course-renderer.ts'
 import type { Camera, WakeMark } from '../render/renderer.ts'
 import { createRenderer } from '../render/renderer.ts'
 import { createSound } from '../sound/sound.ts'
@@ -17,10 +18,14 @@ import type { SurferInput } from '../surfer/surfer.ts'
 import { findSpeed, stepSurfer } from '../surfer/surfer.ts'
 import type { Phase } from '../ui/hud.ts'
 import { createHud, PHASES } from '../ui/hud.ts'
-import { createCloudSurface } from '../world/cloud-surface.ts'
+import type { CloudHole } from '../world/cloud-surface.ts'
+import { createCloudSurface, findCanyonCenter } from '../world/cloud-surface.ts'
+import { findBirds } from '../world/birds.ts'
 import type { Course } from '../world/course.ts'
 import { createCourse } from '../world/course.ts'
 import { findSkyAt } from '../world/day-cycle.ts'
+import type { WhaleLeap } from '../world/whale.ts'
+import { findWhaleLeap } from '../world/whale.ts'
 import { chooseAutopilotInput } from './autopilot.ts'
 import { readBestDistance, saveBestDistance } from './best-distance.ts'
 import type { FirstRideHints } from './first-ride-hints.ts'
@@ -60,6 +65,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
   let hints: FirstRideHints | null = null
   let figure = updateFigure({ surfer: run.surfer, input: HANDS_OFF, events: [], surface, seconds: 0 })
   let camera: Camera = chaseCamera.follow(run.surfer, surface, 0)
+  let whaleLeap: WhaleLeap | null = null
   let newWakeMarks: WakeMark[] = []
   let bestDistance = readBestDistance()
   let secondsSinceEnding = 0
@@ -84,6 +90,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
     newWakeMarks = []
     secondsSinceEnding = 0
     lightningFlash = 0
+    whaleLeap = null
   }
 
   const ride = (): void => {
@@ -154,6 +161,28 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
     }
   }
 
+  const followWhale = (): void => {
+    const { z } = run.surfer.position
+    const leaps = course.findStretch(z - 60, z + VIEW_DISTANCE).whales.map((whale) => findWhaleLeap(whale, z))
+    const previousLeap = whaleLeap
+    whaleLeap = leaps.find((leap) => leap !== null) ?? null
+    const hasJustSurfaced = previousLeap === null && whaleLeap !== null
+    const hasJustDived = previousLeap !== null && whaleLeap === null
+    if (hasJustSurfaced) {
+      splashWhale(particles, whaleLeap!)
+      if (phase === PHASES.riding) sound.playWhaleSong()
+    }
+    if (hasJustDived) splashWhale(particles, previousLeap)
+  }
+
+  // A hole hides behind the crest in front of it. Two tall flags on the lip show it in time.
+  const placeWarningFlags = (hole: CloudHole): WarningFlag[] =>
+    [-1, 1].map((side) => {
+      const z = hole.z - hole.halfLength - 1
+      const x = findCanyonCenter(z) + hole.offsetFromCenter + side * hole.halfWidth * 0.8
+      return { position: { x, y: surface.heightAt(x, z), z }, side }
+    })
+
   // After the end the surfer keeps moving with nobody steering: falling away, or lost in the storm
   const stepAfterEnding = (seconds: number): void => {
     const { surfer, events } = stepSurfer({ surfer: run.surfer, input: HANDS_OFF, surface, cruiseSpeed: 30, seconds })
@@ -171,6 +200,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
       time += seconds
       if (run.ending) stepAfterEnding(seconds)
       else stepRiding(seconds)
+      followWhale()
       particles.step(seconds)
     },
 
@@ -202,12 +232,20 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
       })
 
       const { z } = surfer.position
-      const { spires, halos } = course.findStretch(z - 40, z + VIEW_DISTANCE)
+      const { spires, halos, balloons, holes } = course.findStretch(z - 40, z + VIEW_DISTANCE)
       const { lights } = course.findStretch(z - 10, z + LIGHT_VIEW_DISTANCE)
       renderer.render({
         camera,
         figure,
-        courseObjects: { spires, halos, spentIds },
+        courseObjects: {
+          spires,
+          halos,
+          balloons,
+          whaleLeap,
+          birds: findBirds(surfer.position, time),
+          warningFlags: holes.flatMap(placeWarningFlags),
+          spentIds,
+        },
         particles: [...toLightParticles(lights, spentIds, time), ...particles.alive],
         newWakeMarks,
         palette: findSkyAt(run.distance),

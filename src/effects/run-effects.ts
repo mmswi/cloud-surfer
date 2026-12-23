@@ -4,6 +4,7 @@ import type { Vector3 } from '../math/vector.ts'
 import { add, scale, vector } from '../math/vector.ts'
 import type { SurferState } from '../surfer/surfer.ts'
 import type { Light } from '../world/course.ts'
+import type { WhaleLeap } from '../world/whale.ts'
 import type { Particle, ParticleSystem } from './particles.ts'
 
 const STILL = vector(0, 0, 0)
@@ -55,10 +56,33 @@ const burst = (particles: ParticleSystem, position: Vector3, carriedBy: Vector3,
   }
 }
 
+const WHALE_SPLASH_PUFFS = 90
+
+// The clouds burst open where the whale comes out and where it dives back in
+export const splashWhale = (particles: ParticleSystem, leap: WhaleLeap): void => {
+  for (let puff = 0; puff < WHALE_SPLASH_PUFFS; puff++) {
+    const angle = Math.random() * Math.PI * 2
+    const outwardSpeed = 4 + Math.random() * 15
+    particles.emit({
+      position: add(leap.position, vector(Math.cos(angle) * 5, Math.random() * 4, Math.sin(angle) * 5)),
+      velocity: vector(Math.cos(angle) * outwardSpeed, 9 + Math.random() * 24, Math.sin(angle) * outwardSpeed),
+      lifetime: 1.1 + Math.random() * 1.4,
+      startSize: 1.4,
+      endSize: 5 + Math.random() * 6,
+      opacity: 0.6,
+      glow: 0,
+      smearSeconds: 0.03,
+      dragPerSecond: 1.1,
+      gravity: 13,
+    })
+  }
+}
+
 export const showRunEvents = (particles: ParticleSystem, events: readonly RunEvent[], surfer: SurferState): void => {
   for (const event of events) {
     if (event.type === RUN_EVENTS.lightCollected) burst(particles, event.position, surfer.velocity, 9, 13)
     if (event.type === RUN_EVENTS.haloCrossed) burst(particles, event.position, surfer.velocity, 70, 34)
+    if (event.type === RUN_EVENTS.balloonBounced) burst(particles, event.position, surfer.velocity, 60, 28)
     if (event.type === RUN_EVENTS.brokeRock) burst(particles, event.position, surfer.velocity, 110, 46)
     if (event.type === RUN_EVENTS.flowStarted) burst(particles, surfer.position, surfer.velocity, 90, 30)
   }
