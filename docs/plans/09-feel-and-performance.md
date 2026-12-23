@@ -6,5 +6,5 @@ Goal: speed you can feel, light you can feel, and 60 frames a second on a laptop
 - [x] Bloom and sun shafts
 - [x] Final grade: tone map, vignette, grain, storm darkness
 - [x] Resolution follows the measured frame time
-- [ ] Play it end to end in the browser, desktop and phone size
-- [ ] README with controls and a map of the code
+- [x] Play it end to end in the browser, desktop and phone size
+- [x] README with controls and a map of the code
