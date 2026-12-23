@@ -1,11 +1,13 @@
 // One frame, back to front:
 // sky and solid objects at full resolution, clouds at half resolution, both joined by distance,
-// then particles over the joined picture, then the output pass that turns light into screen colour.
+// then particles over the joined picture, then glow, then the output pass that turns light into
+// screen colour.
 import type { Particle } from '../effects/particles.ts'
-import type { CameraBasis } from '../math/matrix.ts'
+import type { CameraBasis, Matrix4 } from '../math/matrix.ts'
 import { createProjectionMatrix, createViewMatrix, multiply } from '../math/matrix.ts'
 import type { Vector3 } from '../math/vector.ts'
-import { scale, toArray } from '../math/vector.ts'
+import { dot, scale, toArray, vector } from '../math/vector.ts'
+import { smoothstep } from '../math/scalar.ts'
 import { CLOUD_FRAGMENT_SHADER } from '../shaders/cloud-pass.glsl.ts'
 import { COMPOSITE_FRAGMENT_SHADER } from '../shaders/composite-pass.glsl.ts'
 import { OUTPUT_FRAGMENT_SHADER } from '../shaders/output-pass.glsl.ts'
@@ -16,9 +18,11 @@ import type { RenderTarget } from '../webgl/render-target.ts'
 import { bindRenderTarget, createRenderTarget, deleteRenderTarget } from '../webgl/render-target.ts'
 import type { CloudSurface } from '../world/cloud-surface.ts'
 import type { SkyPalette } from '../world/sky-palette.ts'
-import { toSkyUniforms } from '../world/sky-palette.ts'
+import { findSunDirection, toSkyUniforms } from '../world/sky-palette.ts'
 import type { CourseObjects } from './course-renderer.ts'
 import { createCourseRenderer } from './course-renderer.ts'
+import type { SunOnScreen } from './glow-renderer.ts'
+import { createGlowRenderer } from './glow-renderer.ts'
 import { createNoiseVolume } from './noise-volume.ts'
 import { createParticleRenderer } from './particle-renderer.ts'
 import { createSurfaceTexture } from './surface-texture.ts'
@@ -40,18 +44,26 @@ export interface WakeMark {
 export interface FrameScene {
   camera: Camera
   figure: SurferFigure
-  surferGlow: number
   courseObjects: CourseObjects
   particles: readonly Particle[]
   newWakeMarks: readonly WakeMark[]
   palette: SkyPalette
+  // 0 while the storm is far, 1 when it is about to catch the surfer
+  stormDarkness: number
+  // 1 at the moment of a lightning strike, fading to 0
+  lightningFlash: number
+  flowShare: number
   time: number
+  frameSeconds: number
 }
 
 const LONGEST_PIXEL_SIDE = 1920
 const CLOUD_RESOLUTION_SHARE = 0.5
 const NEAR_PLANE = 0.3
 const FAR_PLANE = 3000
+
+// The camera shutter stays open this long, whatever the frame rate, so blur looks the same at any speed
+const SHUTTER_SECONDS = 1 / 85
 
 interface FrameTargets {
   scene: RenderTarget
@@ -68,6 +80,19 @@ const createFrameTargets = (gl: WebGL2RenderingContext, width: number, height: n
   }),
   composite: createRenderTarget(gl, { width, height }),
 })
+
+const findSunOnScreen = ({ basis, tangentOfHalfFov }: Camera, palette: SkyPalette, aspect: number): SunOnScreen => {
+  const [x, y, z] = findSunDirection(palette)
+  const sunDirection = vector(x, y, z)
+  const ahead = dot(sunDirection, basis.forward)
+  if (ahead <= 0.05) return { uv: [0.5, 0.5], visibility: 0 }
+  const across = dot(sunDirection, basis.right) / (ahead * tangentOfHalfFov * aspect)
+  const above = dot(sunDirection, basis.up) / (ahead * tangentOfHalfFov)
+  return {
+    uv: [across * 0.5 + 0.5, above * 0.5 + 0.5],
+    visibility: smoothstep(1.7, 0.8, Math.max(Math.abs(across), Math.abs(above))),
+  }
+}
 
 export interface Renderer {
   render: (scene: FrameScene) => void
@@ -87,8 +112,10 @@ export const createRenderer = (canvas: HTMLCanvasElement, surface: CloudSurface)
   const drawSurfer = createSurferRenderer(gl)
   const drawCourse = createCourseRenderer(gl)
   const drawParticles = createParticleRenderer(gl)
+  const glow = createGlowRenderer(gl)
 
   let targets: FrameTargets | null = null
+  let previousViewProjection: Matrix4 | null = null
   let frame = 0
 
   const findTargetsForCanvasSize = (): FrameTargets => {
@@ -104,11 +131,13 @@ export const createRenderer = (canvas: HTMLCanvasElement, surface: CloudSurface)
     canvas.height = height
     if (targets) for (const target of [targets.scene, targets.clouds, targets.composite]) deleteRenderTarget(gl, target)
     targets = createFrameTargets(gl, width, height)
+    glow.resize(width, height)
     return targets
   }
 
   return {
-    render: ({ camera, figure, surferGlow, courseObjects, particles, newWakeMarks, palette, time }) => {
+    render: (frameScene) => {
+      const { camera, figure, courseObjects, particles, newWakeMarks, palette, time, flowShare } = frameScene
       const { scene, clouds, composite } = findTargetsForCanvasSize()
       surfaceTexture.bakeRowsAround(camera.eye.z)
       for (const { x, z, radius, strength } of newWakeMarks) surfaceTexture.paintWake(x, z, radius, strength)
@@ -138,7 +167,7 @@ export const createRenderer = (canvas: HTMLCanvasElement, surface: CloudSurface)
       drawFullScreen(gl, skyProgram, uniforms)
       gl.clear(gl.DEPTH_BUFFER_BIT)
       drawCourse(courseObjects, uniforms)
-      drawSurfer(figure, surferGlow, uniforms)
+      drawSurfer(figure, flowShare, uniforms)
 
       bindRenderTarget(gl, clouds)
       drawFullScreen(gl, cloudProgram, uniforms)
@@ -146,14 +175,28 @@ export const createRenderer = (canvas: HTMLCanvasElement, surface: CloudSurface)
       const distanceUniforms = { uSceneDistance: scene.colors[1], uCloudDistance: clouds.colors[1] }
       bindRenderTarget(gl, composite)
       drawFullScreen(gl, compositeProgram, {
+        ...uniforms,
         ...distanceUniforms,
+        uPreviousViewProjection: previousViewProjection ?? viewProjection,
+        uShutterShare: Math.min(1.5, SHUTTER_SECONDS / Math.max(frameScene.frameSeconds, 0.001)),
         uSceneColor: scene.colors[0],
         uCloudColor: clouds.colors[0],
       })
       drawParticles(particles, { ...uniforms, ...distanceUniforms })
 
+      previousViewProjection = viewProjection
+
+      const { bloom, shafts } = glow.render(composite, findSunOnScreen(camera, palette, aspect), frame)
       bindRenderTarget(gl, null)
-      drawFullScreen(gl, outputProgram, { uComposite: composite.colors[0] })
+      drawFullScreen(gl, outputProgram, {
+        uComposite: composite.colors[0],
+        uBloom: bloom,
+        uShafts: shafts,
+        uFrame: frame,
+        uStormDarkness: frameScene.stormDarkness,
+        uFlowShare: flowShare,
+        uFlash: frameScene.lightningFlash,
+      })
     },
   }
 }

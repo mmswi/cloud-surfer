@@ -41,6 +41,9 @@ const directionFromAngles = (azimuthDegrees: number, elevationDegrees: number): 
   ]
 }
 
+export const findSunDirection = (palette: SkyPalette): Color =>
+  directionFromAngles(palette.sunAzimuthDegrees, palette.sunElevationDegrees)
+
 export const toSkyUniforms = (palette: SkyPalette): Record<string, UniformValue> => ({
   uZenith: palette.zenith,
   uHorizon: palette.horizon,
@@ -49,7 +52,7 @@ export const toSkyUniforms = (palette: SkyPalette): Record<string, UniformValue>
   uAmbientFromSky: palette.ambientFromSky,
   uAmbientInShade: palette.ambientInShade,
   uSeaBelow: palette.seaBelow,
-  uSunDirection: directionFromAngles(palette.sunAzimuthDegrees, palette.sunElevationDegrees),
+  uSunDirection: findSunDirection(palette),
   uLightDirection: directionFromAngles(
     palette.sunAzimuthDegrees,
     palette.sunElevationDegrees + LIGHT_LIFT_DEGREES,

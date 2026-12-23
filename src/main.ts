@@ -4,6 +4,7 @@ import { createSpray } from './effects/spray.ts'
 import { startFrameLoop } from './frame-loop.ts'
 import { chooseAutopilotInput } from './game/autopilot.ts'
 import { createRun, isInFlow, stepRun } from './game/run.ts'
+import { approach, smoothstep } from './math/scalar.ts'
 import { createPlayerInput } from './player-input.ts'
 import type { WakeMark } from './render/renderer.ts'
 import { createRenderer } from './render/renderer.ts'
@@ -32,6 +33,9 @@ const chaseCamera = createChaseCamera(run.surfer)
 const particles = createParticleSystem()
 const updateSpray = createSpray(particles)
 let newWakeMarks: WakeMark[] = []
+let stormDarkness = 0
+let lightningFlash = 0
+let flowShare = 0
 let time = 0
 let figure = updateFigure({ surfer: run.surfer, input: playerInput.read(), events: [], surface, seconds: 0 })
 
@@ -54,17 +58,24 @@ startFrameLoop({
   },
   onRender: (seconds) => {
     const { surfer, spentIds } = run
+    stormDarkness = approach(stormDarkness, smoothstep(110, 10, run.stormGap), 3, seconds)
+    flowShare = approach(flowShare, Number(isInFlow(run)), 5, seconds)
+    const isLightningStriking = Math.random() < stormDarkness * seconds * 0.8
+    lightningFlash = isLightningStriking ? stormDarkness : approach(lightningFlash, 0, 9, seconds)
     const { spires, halos } = course.findStretch(surfer.position.z - 40, surfer.position.z + VIEW_DISTANCE)
     const { lights } = course.findStretch(surfer.position.z - 10, surfer.position.z + LIGHT_VIEW_DISTANCE)
     renderer.render({
       camera: chaseCamera.follow(surfer, surface, seconds),
       figure,
-      surferGlow: Number(isInFlow(run)),
       courseObjects: { spires, halos, spentIds },
       particles: [...toLightParticles(lights, spentIds, time), ...particles.alive],
       newWakeMarks,
       palette: GOLDEN_HOUR,
+      stormDarkness,
+      lightningFlash,
+      flowShare,
       time,
+      frameSeconds: seconds,
     })
     newWakeMarks = []
   },
