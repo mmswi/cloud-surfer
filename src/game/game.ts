@@ -14,8 +14,8 @@ import { createRenderer } from '../render/renderer.ts'
 import { createSound } from '../sound/sound.ts'
 import { createChaseCamera } from '../surfer/chase-camera.ts'
 import { createSurferFigure } from '../surfer/surfer-figure.ts'
-import type { SurferInput } from '../surfer/surfer.ts'
-import { findSpeed, stepSurfer } from '../surfer/surfer.ts'
+import type { SurferEvent, SurferInput } from '../surfer/surfer.ts'
+import { findSpeed, stepSurfer, SURFER_EVENTS } from '../surfer/surfer.ts'
 import type { Phase } from '../ui/hud.ts'
 import { createHud, PHASES } from '../ui/hud.ts'
 import type { CloudHole } from '../world/cloud-surface.ts'
@@ -30,8 +30,8 @@ import { chooseAutopilotInput } from './autopilot.ts'
 import { readBestDistance, saveBestDistance } from './best-distance.ts'
 import type { FirstRideHints } from './first-ride-hints.ts'
 import { createFirstRideHints } from './first-ride-hints.ts'
-import type { Run } from './run.ts'
-import { createRun, isInFlow, RUN_ENDINGS, stepRun } from './run.ts'
+import type { Run, RunEvent } from './run.ts'
+import { createRun, isInFlow, RUN_ENDINGS, RUN_EVENTS, stepRun } from './run.ts'
 
 const VIEW_DISTANCE = 750
 const LIGHT_VIEW_DISTANCE = 320
@@ -56,6 +56,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
   const renderer = createRenderer(canvas, surface)
   const playerInput = createPlayerInput(canvas)
   const sound = createSound()
+  const prefersStillness = window.matchMedia('(prefers-reduced-motion: reduce)')
 
   let phase: Phase = PHASES.title
   let run: Run = createRun(surface, startZ)
@@ -149,6 +150,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
     figure = updateFigure({ surfer: run.surfer, input, events: step.surferEvents, surface, seconds })
     updateSpray({ surfer: run.surfer, figure, events: step.surferEvents, seconds })
     showRunEvents(particles, step.events, run.surfer)
+    shakeCamera(step.surferEvents, step.events)
     if (phase === PHASES.riding) {
       hud.showEvents(step.events)
       sound.playSurferEvents(step.surferEvents)
@@ -182,6 +184,18 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
       const x = findCanyonCenter(z) + hole.offsetFromCenter + side * hole.halfWidth * 0.8
       return { position: { x, y: surface.heightAt(x, z), z }, side }
     })
+
+  const shakeCamera = (surferEvents: readonly SurferEvent[], runEvents: readonly RunEvent[]): void => {
+    if (prefersStillness.matches) return
+    for (const event of surferEvents) {
+      if (event.type === SURFER_EVENTS.landed) chaseCamera.shake(smoothstep(7, 26, event.impactSpeed) * 0.7)
+      if (event.type === SURFER_EVENTS.crashed) chaseCamera.shake(0.9)
+    }
+    for (const event of runEvents) {
+      if (event.type === RUN_EVENTS.hitRock) chaseCamera.shake(1.1)
+      if (event.type === RUN_EVENTS.brokeRock) chaseCamera.shake(0.6)
+    }
+  }
 
   // After the end the surfer keeps moving with nobody steering: falling away, or lost in the storm
   const stepAfterEnding = (seconds: number): void => {
