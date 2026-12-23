@@ -46,8 +46,10 @@ export const findCanyonCenter = (z: number): number => 46 * Math.sin(z * 0.0043)
 const computeSwellHeight = (x: number, z: number): number => {
   // The run opens on a calm slope so the first seconds are easy
   const calmStart = smoothstep(20, 260, z)
-  const swellSize = 4.3 + 1.7 * Math.sin(z * 0.0021 + 0.6)
-  const mainSwell = Math.sin(z * 0.0545 + 1.4 * Math.sin(z * 0.0067) + x * 0.011)
+  const swellSize = 4.8 + 1.7 * Math.sin(z * 0.0021 + 0.6)
+  const phase = z * 0.0545 + 1.4 * Math.sin(z * 0.0067) + x * 0.011
+  // The second term sharpens the crests and flattens the troughs, so a crest throws the surfer
+  const mainSwell = Math.sin(phase) - 0.13 * Math.cos(phase * 2)
   const crossSwell = Math.sin(z * 0.083 - x * 0.061) * 0.7
   return (mainSwell * swellSize + crossSwell) * calmStart
 }
