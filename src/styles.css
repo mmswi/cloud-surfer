@@ -266,6 +266,7 @@ button:focus-visible {
 }
 
 [data-phase='title'] .title-screen,
+[data-phase='unsupported'] .unsupported-screen,
 [data-phase='paused'] .paused-screen,
 [data-phase='ended'] .ended-screen {
   visibility: visible;
@@ -273,6 +274,7 @@ button:focus-visible {
 }
 
 .title-screen::before,
+.unsupported-screen::before,
 .ended-screen::before,
 .paused-screen::before {
   position: absolute;
@@ -380,7 +382,8 @@ h2 {
   transition: opacity 700ms ease-out;
 }
 
-.whiteout.is-clear {
+.whiteout.is-clear,
+[data-phase='unsupported'] .whiteout {
   opacity: 0;
 }
 
