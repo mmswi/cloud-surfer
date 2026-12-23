@@ -7,9 +7,9 @@ import type { CloudSurface } from '../world/cloud-surface.ts'
 import type { SurferState } from './surfer.ts'
 import { findSpeed } from './surfer.ts'
 
-const DISTANCE_BEHIND = 7.6
-const HEIGHT_ABOVE = 2.7
-const LOWEST_CLEARANCE = 1.7
+const DISTANCE_BEHIND = 8.8
+const HEIGHT_ABOVE = 3.5
+const LOWEST_CLEARANCE = 2.3
 const SLOW_SPEED = 28
 const FAST_SPEED = 66
 

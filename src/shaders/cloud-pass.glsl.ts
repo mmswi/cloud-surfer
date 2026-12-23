@@ -34,7 +34,7 @@ float interleavedNoise(vec2 pixel) {
 // surfer neither floats above the cloud nor drowns in it.
 vec4 surfaceAroundSurfer(vec2 groundPosition) {
   vec4 surface = surfaceAt(groundPosition);
-  surface.z *= mix(0.22, 1.0, smoothstep(3.0, 17.0, distance(groundPosition, uSurferPosition.xz)));
+  surface.z *= mix(0.4, 1.0, smoothstep(2.0, 14.0, distance(groundPosition, uSurferPosition.xz)));
   return surface;
 }
 
@@ -125,11 +125,11 @@ void main() {
     if (density > 0.01) {
       float absorbed = 1.0 - exp(-density * stepLength * (0.9 + travelled * 0.004));
       float cloudMetres = cloudTowardSun(position, travelled);
-      float sunShare = max(exp(-cloudMetres * 0.5), 0.3 * exp(-cloudMetres * 0.08));
+      float sunShare = max(exp(-cloudMetres * 0.5), 0.2 * exp(-cloudMetres * 0.08));
       sunShare *= surferShadow(position);
       float openness = clamp(1.0 + clearance / (2.5 + surface.z * 1.4), 0.0, 1.0);
       vec3 ambient = mix(uAmbientInShade, uAmbientFromSky, openness);
-      vec3 sampleLight = uSunLight * sunShare * silver * 1.2 + ambient * 0.42;
+      vec3 sampleLight = uSunLight * sunShare * silver * 1.45 + ambient * 0.38;
       sampleLight += uSunLight * surface.w * 0.25;
 
       float fog = 1.0 - exp(-pow(travelled / 820.0, 1.6));
