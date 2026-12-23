@@ -66,8 +66,8 @@ const CRUISE_SPEED_GAIN = 17
 const CRUISE_SPEED_GAIN_LENGTH = 8000
 const FLOW_CRUISE_BONUS = 15
 // The storm's speed as a share of coasting speed. A coasting surfer averages about 0.96.
-const STORM_SPEED_SHARE_AT_START = 0.99
-const STORM_SPEED_SHARE_AT_WORST = 1.08
+const STORM_SPEED_SHARE_AT_START = 1.03
+const STORM_SPEED_SHARE_AT_WORST = 1.12
 const STORM_WORST_AT_DISTANCE = 10_000
 
 const LIGHT_REACH = 2.3
@@ -87,7 +87,7 @@ const BALLOON_POINTS = 50
 const WHALE_POINTS = 250
 const ROCK_STORM_PENALTY = 14
 const CRASH_STORM_PENALTY = 8
-const LIGHT_STORM_METRES = 1.2
+const LIGHT_STORM_METRES = 2
 const HALO_STORM_METRES = 12
 const HIGHEST_TRICK_STORM_METRES = 22
 const MULTIPLIER_SECONDS = 9
@@ -120,6 +120,8 @@ const computeCruiseSpeed = (distance: number): number =>
 interface Trick {
   name: string
   points: number
+  // Only what the player turned on purpose holds the storm back; crests give long air to anyone
+  rotationPoints: number
 }
 
 const FLIP_NAMES = ['', 'Backflip', 'Double backflip', 'Triple backflip'] as const
@@ -136,6 +138,7 @@ const describeTrick = (halfSpins: number, flips: number, airSeconds: number): Tr
   return {
     name: parts.join(' ') || 'Big air',
     points: Math.round(rotationPoints + (hasLongAir ? LONG_AIR_POINTS : 0)),
+    rotationPoints,
   }
 }
 
@@ -213,7 +216,7 @@ export const stepRun = ({ run, input, course, surface, seconds }: RunStepArgs): 
     if (!trick) continue
     const points = award(trick.points, clamp(trick.points / 1400, 0.03, 0.3))
     raiseMultiplier()
-    next.stormGap += clamp(trick.points / 18, 3, HIGHEST_TRICK_STORM_METRES)
+    next.stormGap += Math.min(trick.rotationPoints / 14, HIGHEST_TRICK_STORM_METRES)
     events.push({ type: RUN_EVENTS.trickLanded, name: trick.name, points })
   }
 

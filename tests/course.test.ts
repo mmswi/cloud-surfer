@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { createSurfer, stepSurfer } from '../src/surfer/surfer.ts'
 import { CANYON_HALF_WIDTH, createCloudSurface, findCanyonCenter } from '../src/world/cloud-surface.ts'
 import { createCourse } from '../src/world/course.ts'
 
@@ -57,5 +58,41 @@ describe('course', () => {
       const heightAt = (z: number) => smoothSurface.heightAt(findCanyonCenter(z), z)
       expect(heightAt(lipZ)).toBeGreaterThan(heightAt(lipZ - 40))
     }
+  })
+
+  // Rides straight at the middle of every hole and reports how many riders came out on the far side
+  const countHolesCleared = (jumpAtMetresFromLip: number | null) => {
+    const courses = [1, 2, 3, 4, 5, 6, 7, 8].map(createTestCourse)
+    const attempts = courses.flatMap((course) =>
+      course.findStretch(500, 4000).holes.map((hole) => {
+        const surface = createCloudSurface(course.findHolesNear)
+        const lipZ = hole.z - hole.halfLength
+        const start = createSurfer(surface, lipZ - 60)
+        const x = start.position.x + hole.offsetFromCenter
+        let surfer = { ...start, position: { x, y: surface.heightAt(x, lipZ - 60), z: lipZ - 60 } }
+        let hasJumped = false
+        while (!surfer.hasFallen && surfer.position.z < hole.z + hole.halfLength + 40) {
+          const metresFromLip = surfer.position.z - lipZ
+          const isJumping: boolean = jumpAtMetresFromLip !== null && !hasJumped && metresFromLip > jumpAtMetresFromLip
+          hasJumped ||= isJumping
+          // Steers along the hole's middle line, so only the jump decides the outcome
+          const offset = surfer.position.x - findCanyonCenter(surfer.position.z) - hole.offsetFromCenter
+          const input = { steer: surfer.isAirborne ? 0 : -offset * 0.2, isDiving: false, isFlipping: false, isJumping }
+          surfer = stepSurfer({ surfer, input, surface, cruiseSpeed: 38, seconds: 1 / 120 }).surfer
+        }
+        return !surfer.hasFallen
+      }),
+    )
+    return attempts.filter(Boolean).length / attempts.length
+  }
+
+  test('makes holes that swallow most riders who do not jump', () => {
+    expect(countHolesCleared(null)).toBeLessThan(0.4)
+  })
+
+  test('makes holes that a jump clears, even a little early or a little late', () => {
+    expect(countHolesCleared(-10)).toBeGreaterThan(0.85)
+    expect(countHolesCleared(-3)).toBeGreaterThan(0.85)
+    expect(countHolesCleared(3)).toBeGreaterThan(0.85)
   })
 })

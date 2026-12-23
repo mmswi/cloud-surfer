@@ -62,6 +62,9 @@ const CREST_SEARCH_LENGTH = 130
 const CREST_SEARCH_STEP = 2
 const CHUNKS_KEPT = 24
 const LIGHT_HEIGHT = 1.2
+// Longer than a crest alone throws the surfer at cruise speed, shorter than a jump off the edge
+const SHORTEST_HOLE_HALF = 23
+const LONGEST_HOLE_HALF = 28
 const CHUNKS_BETWEEN_WHALES = 6
 const FIRST_WHALE_CHUNK = 4
 
@@ -157,12 +160,12 @@ export const createCourse = (seed: number, heightAt: (x: number, z: number) => n
       trail: () => addWindingTrail(startZ + 30, 14, randomBetween(random, 8, 17)),
 
       hole: () => {
-        const halfLength = lerp(13, 21, difficulty) + randomBetween(random, 0, 3)
+        const halfLength = lerp(SHORTEST_HOLE_HALF, LONGEST_HOLE_HALF, difficulty) + randomBetween(random, 0, 2)
         const hole: CloudHole = {
           z: findCrestAfter(startZ + 20) + halfLength + 2,
           halfLength,
-          offsetFromCenter: randomBetween(random, -9, 9),
-          halfWidth: randomBetween(random, 13, lerp(16, 21, difficulty)),
+          offsetFromCenter: randomBetween(random, -6, 6),
+          halfWidth: randomBetween(random, 15, lerp(17, 21, difficulty)),
         }
         stretch.holes.push(hole)
         // The lights draw the jump: an arc from the lip to the far edge
@@ -170,7 +173,7 @@ export const createCourse = (seed: number, heightAt: (x: number, z: number) => n
         for (let index = 0; index < 7; index++) {
           const share = index / 6
           const z = hole.z + (share * 2 - 1) * (halfLength + 4)
-          const arcHeight = lipHeight + 4.2 + 18 * share * (1 - share)
+          const arcHeight = lipHeight + lerp(3.6, 2, share) + 17 * share * (1 - share)
           const x = findCanyonCenter(z) + hole.offsetFromCenter
           stretch.lights.push({ id: `light-${chunkIndex}-${index}`, position: { x, y: arcHeight, z } })
         }
@@ -178,7 +181,7 @@ export const createCourse = (seed: number, heightAt: (x: number, z: number) => n
           const x = findCanyonCenter(hole.z) + hole.offsetFromCenter
           stretch.halos.push({
             id: `halo-${chunkIndex}-0`,
-            position: { x, y: lipHeight + 8.7, z: hole.z },
+            position: { x, y: lipHeight + 7.2, z: hole.z },
             headingRadians: Math.atan(findCanyonCenter(hole.z + 1) - findCanyonCenter(hole.z)),
           })
         }

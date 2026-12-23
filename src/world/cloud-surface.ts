@@ -37,7 +37,7 @@ const WALL_HEIGHT = 27
 const TOWERS_START = 66
 const TOWERS_FULL = 170
 const TOWER_HEIGHT = 74
-const LIP_HEIGHT = 4.2
+const LIP_HEIGHT = 1
 const LIP_LENGTH = 9
 const NORMAL_SAMPLE_DISTANCE = 0.35
 

@@ -3,11 +3,13 @@ import type { SurferEvent, SurferInput, SurferState } from '../src/surfer/surfer
 import { createSurfer, SURFER_EVENTS, stepSurfer } from '../src/surfer/surfer.ts'
 import type { CloudHole, CloudSurface } from '../src/world/cloud-surface.ts'
 import { createCloudSurface, findCanyonCenter } from '../src/world/cloud-surface.ts'
+import { createCourse } from '../src/world/course.ts'
 
 const STEP_SECONDS = 1 / 120
 const CRUISE_SPEED = 36
 const NO_INPUT: SurferInput = { steer: 0, isDiving: false, isFlipping: false, isJumping: false }
-const HOLE: CloudHole = { z: 320, halfLength: 18, offsetFromCenter: 0, halfWidth: 20 }
+// A hole placed right behind a crest, the way the course places them
+const HOLE: CloudHole = createCourse(6, createCloudSurface(() => []).heightAt).findStretch(0, 1200).holes[0]
 
 type Rider = (surfer: SurferState, surface: CloudSurface, seconds: number) => SurferInput
 

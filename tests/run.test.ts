@@ -80,7 +80,7 @@ describe('run', () => {
 
     expect(eventTypes).toContain(RUN_EVENTS.balloonBounced)
     expect(highestClearance).toBeGreaterThan(8)
-    expect(run.stormGap).toBeGreaterThan(START_STORM_GAP - 10)
+    expect(run.stormGap).toBeGreaterThan(play(emptyCourse, 4).run.stormGap)
   })
 
   test('riding past a leaping whale pays once', () => {

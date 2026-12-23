@@ -55,7 +55,11 @@ const GRAVITY = 21
 const DIVE_GRAVITY_ON_CLOUD = 2.1
 const DIVE_GRAVITY_IN_AIR = 2.3
 const JUMP_SPEED = 10.5
-const JUMP_FORGIVENESS_SECONDS = 0.13
+// A press this long before touching down still jumps
+const JUMP_PRESS_MEMORY_SECONDS = 0.13
+// A crest can throw the surfer just before the player presses jump at the edge of a hole. For this
+// long the jump still works.
+const JUMP_AFTER_LAUNCH_SECONDS = 0.45
 const LAUNCH_LOOKAHEAD_SECONDS = 0.12
 const LAUNCH_CLEARANCE = 0.03
 const EDGE_FORGIVENESS_DEPTH = 2.5
@@ -265,8 +269,8 @@ export const stepSurfer = ({ surfer, input, surface, cruiseSpeed, seconds }: Sur
   }
 
   // ---------- Jump ----------
-  const hasGroundToPushFrom = next.secondsSinceGround < JUMP_FORGIVENESS_SECONDS
-  const wantsJump = next.secondsSinceJumpPress < JUMP_FORGIVENESS_SECONDS
+  const hasGroundToPushFrom = next.secondsSinceGround < JUMP_AFTER_LAUNCH_SECONDS
+  const wantsJump = next.secondsSinceJumpPress < JUMP_PRESS_MEMORY_SECONDS
   if (hasGroundToPushFrom && wantsJump) {
     next.velocity = vector(next.velocity.x, Math.max(next.velocity.y, 0) * 0.85 + JUMP_SPEED, next.velocity.z)
     next.secondsSinceJumpPress = Infinity

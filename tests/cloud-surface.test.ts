@@ -36,13 +36,6 @@ describe('cloud surface', () => {
     expect(surfaceWithHole.isSolidAt(center, HOLE.z - HOLE.halfLength - 1)).toBe(true)
   })
 
-  test('kicks up in front of a hole so speed alone can launch over it', () => {
-    const lipZ = HOLE.z - HOLE.halfLength - 2
-    const center = findCanyonCenter(lipZ)
-
-    expect(surfaceWithHole.heightAt(center, lipZ)).toBeGreaterThan(smoothSurface.heightAt(center, lipZ) + 2)
-  })
-
   test('has an upward unit normal that leans away from a wall', () => {
     const z = 1200
     const normal = smoothSurface.normalAt(findCanyonCenter(z) + 42, z)
