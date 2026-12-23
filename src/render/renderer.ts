@@ -17,6 +17,8 @@ import { bindRenderTarget, createRenderTarget, deleteRenderTarget } from '../web
 import type { CloudSurface } from '../world/cloud-surface.ts'
 import type { SkyPalette } from '../world/sky-palette.ts'
 import { toSkyUniforms } from '../world/sky-palette.ts'
+import type { CourseObjects } from './course-renderer.ts'
+import { createCourseRenderer } from './course-renderer.ts'
 import { createNoiseVolume } from './noise-volume.ts'
 import { createParticleRenderer } from './particle-renderer.ts'
 import { createSurfaceTexture } from './surface-texture.ts'
@@ -38,6 +40,8 @@ export interface WakeMark {
 export interface FrameScene {
   camera: Camera
   figure: SurferFigure
+  surferGlow: number
+  courseObjects: CourseObjects
   particles: readonly Particle[]
   newWakeMarks: readonly WakeMark[]
   palette: SkyPalette
@@ -81,6 +85,7 @@ export const createRenderer = (canvas: HTMLCanvasElement, surface: CloudSurface)
   const compositeProgram = createFullScreenProgram(gl, COMPOSITE_FRAGMENT_SHADER)
   const outputProgram = createFullScreenProgram(gl, OUTPUT_FRAGMENT_SHADER)
   const drawSurfer = createSurferRenderer(gl)
+  const drawCourse = createCourseRenderer(gl)
   const drawParticles = createParticleRenderer(gl)
 
   let targets: FrameTargets | null = null
@@ -103,7 +108,7 @@ export const createRenderer = (canvas: HTMLCanvasElement, surface: CloudSurface)
   }
 
   return {
-    render: ({ camera, figure, particles, newWakeMarks, palette, time }) => {
+    render: ({ camera, figure, surferGlow, courseObjects, particles, newWakeMarks, palette, time }) => {
       const { scene, clouds, composite } = findTargetsForCanvasSize()
       surfaceTexture.bakeRowsAround(camera.eye.z)
       for (const { x, z, radius, strength } of newWakeMarks) surfaceTexture.paintWake(x, z, radius, strength)
@@ -132,7 +137,8 @@ export const createRenderer = (canvas: HTMLCanvasElement, surface: CloudSurface)
       bindRenderTarget(gl, scene)
       drawFullScreen(gl, skyProgram, uniforms)
       gl.clear(gl.DEPTH_BUFFER_BIT)
-      drawSurfer(figure, 0, uniforms)
+      drawCourse(courseObjects, uniforms)
+      drawSurfer(figure, surferGlow, uniforms)
 
       bindRenderTarget(gl, clouds)
       drawFullScreen(gl, cloudProgram, uniforms)
