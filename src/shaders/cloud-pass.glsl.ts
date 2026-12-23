@@ -106,12 +106,16 @@ void main() {
   float transparency = 1.0;
   vec3 light = vec3(0.0);
   float distanceSum = 0.0;
+  bool hasLeftClouds = false;
 
   for (int stepIndex = 0; stepIndex < STEP_LIMIT; stepIndex++) {
     vec3 position = uEye + direction * travelled;
     bool isLeavingClouds = position.y > 190.0 && direction.y > 0.0;
     bool isBelowClouds = position.y < -45.0 && direction.y < 0.0;
-    if (travelled > FARTHEST || isLeavingClouds || isBelowClouds) break;
+    if (travelled > FARTHEST || isLeavingClouds || isBelowClouds) {
+      hasLeftClouds = true;
+      break;
+    }
 
     vec4 surface = surfaceAroundSurfer(position.xz);
     float clearance = position.y - topOfCloud(surface);
@@ -143,6 +147,16 @@ void main() {
     } else {
       travelled += stepLength * 1.6;
     }
+  }
+
+  // A ray that skims a slope can run out of steps while still inside the sea. Without this it would
+  // show the ocean below as a dark sliver.
+  bool isOutOfSteps = !hasLeftClouds && transparency > 0.015;
+  if (isOutOfSteps) {
+    float fog = 1.0 - exp(-pow(travelled / 820.0, 1.6));
+    light += transparency * mix(uSunLight * 0.55 + uAmbientFromSky * 0.38, skyHaze(direction), fog);
+    distanceSum += transparency * travelled;
+    transparency = 0.0;
   }
 
   float opacity = 1.0 - transparency;
