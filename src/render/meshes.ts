@@ -33,7 +33,9 @@ export const buildSpireMesh = (seed: number): MeshPositions => {
     const taper = row === ringCount ? 0.02 : lerp(1.12, 0.2, heightShare ** 0.85)
     const radius = taper * (0.62 + ridges * 0.5 + chips * 0.22)
     const bend = heightShare * heightShare * (seed - 0.5) * 0.5
-    return [Math.cos(angle) * radius + bend, lerp(-0.35, 1, heightShare) + chips * 0.04, Math.sin(angle) * radius]
+    // The foot reaches deep into the cloud: seen from below a crest, a short one would hang in the air
+    const heightAboveCloud = row === 0 ? -1.3 : lerp(-0.35, 1, heightShare) + chips * 0.04
+    return [Math.cos(angle) * radius + bend, heightAboveCloud, Math.sin(angle) * radius]
   })
 }
 
