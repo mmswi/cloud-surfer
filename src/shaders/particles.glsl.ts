@@ -66,7 +66,8 @@ void main() {
   // Brighter than any cloud behind it: thrown spray is thin, so sunlight passes straight through
   vec3 litSpray = uSunLight * (2.1 + 1.8 * towardSun) + uAmbientFromSky * 1.15;
   vec3 cloudLight = mix(uAmbientFromSky * 0.7 + uSunLight * 0.35, litSpray, litTop * litTop);
-  vec3 ownLight = uSunGlow * 3.2 + uSunLight;
+  // Always marigold, so lights to collect look the same at noon and at night
+  vec3 ownLight = vec3(4.6, 2.5, 0.55);
   float opacity = shape * vOpacity * visible;
   color = vec4(mix(cloudLight, ownLight, vGlow) * opacity, opacity * (1.0 - vGlow * 0.85));
 }`

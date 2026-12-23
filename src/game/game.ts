@@ -20,7 +20,7 @@ import { createHud, PHASES } from '../ui/hud.ts'
 import { createCloudSurface } from '../world/cloud-surface.ts'
 import type { Course } from '../world/course.ts'
 import { createCourse } from '../world/course.ts'
-import { GOLDEN_HOUR } from '../world/sky-palette.ts'
+import { findSkyAt } from '../world/day-cycle.ts'
 import { chooseAutopilotInput } from './autopilot.ts'
 import { readBestDistance, saveBestDistance } from './best-distance.ts'
 import type { FirstRideHints } from './first-ride-hints.ts'
@@ -210,7 +210,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
         courseObjects: { spires, halos, spentIds },
         particles: [...toLightParticles(lights, spentIds, time), ...particles.alive],
         newWakeMarks,
-        palette: GOLDEN_HOUR,
+        palette: findSkyAt(run.distance),
         stormDarkness,
         lightningFlash,
         flowShare,

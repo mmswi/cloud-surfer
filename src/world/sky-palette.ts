@@ -13,6 +13,10 @@ export interface SkyPalette {
   seaBelow: Color
   sunElevationDegrees: number
   sunAzimuthDegrees: number
+  starShare: number
+  auroraShare: number
+  // 0 draws the sun's disc, 1 the moon's
+  moonShare: number
 }
 
 export const GOLDEN_HOUR: SkyPalette = {
@@ -25,6 +29,9 @@ export const GOLDEN_HOUR: SkyPalette = {
   seaBelow: [0.02, 0.09, 0.2],
   sunElevationDegrees: 13,
   sunAzimuthDegrees: 16,
+  starShare: 0,
+  auroraShare: 0,
+  moonShare: 0,
 }
 
 // Clouds are lit from a little higher than the drawn sun. At the true angle every swell would shade
@@ -52,6 +59,9 @@ export const toSkyUniforms = (palette: SkyPalette): Record<string, UniformValue>
   uAmbientFromSky: palette.ambientFromSky,
   uAmbientInShade: palette.ambientInShade,
   uSeaBelow: palette.seaBelow,
+  uStarShare: palette.starShare,
+  uAuroraShare: palette.auroraShare,
+  uMoonShare: palette.moonShare,
   uSunDirection: findSunDirection(palette),
   uLightDirection: directionFromAngles(
     palette.sunAzimuthDegrees,

@@ -57,6 +57,6 @@ void main() {
   vec3 viewDirection = normalize(vWorldPosition - uEye);
   float around = atan(vModelPosition.y, vModelPosition.x);
   float runningLight = pow(0.5 + 0.5 * sin(around * 3.0 - uTime * 5.0), 6.0);
-  vec3 light = (uSunGlow + vec3(0.25, 0.25, 0.2)) * (2.2 + 6.0 * runningLight) * (1.0 - uSpentShare * 0.85);
+  vec3 light = vec3(1.25, 0.72, 0.2) * (2.2 + 6.0 * runningLight) * (1.0 - uSpentShare * 0.85);
   writeObject(light, viewDirection, 0.4);
 }`
