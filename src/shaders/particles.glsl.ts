@@ -8,11 +8,21 @@ uniform mat4 uViewProjection;
 uniform vec3 uEye;
 uniform vec3 uCameraRight;
 uniform vec3 uCameraUp;
+uniform vec3 uSurferPosition;
 out vec2 vCorner;
 out float vOpacity;
 out float vSeed;
 out float vGlow;
 out vec3 vWorldPosition;
+
+// Spray between the camera and the surfer thins out, or a landing would hide the player's own figure
+float clearViewOfSurfer(vec3 position, float size) {
+  vec3 toBody = uSurferPosition + vec3(0.0, 0.9, 0.0) - uEye;
+  float alongView = dot(position - uEye, toBody) / dot(toBody, toBody);
+  float metresFromView = distance(position, uEye + toBody * clamp(alongView, 0.0, 1.0)) - size * 0.5;
+  float isInFront = smoothstep(1.06, 0.95, alongView);
+  return mix(1.0, smoothstep(0.3, 2.4, metresFromView), isInFront);
+}
 
 void main() {
   vCorner = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0;
@@ -26,7 +36,7 @@ void main() {
   vWorldPosition = aPositionAndSize.xyz + across * vCorner.x * size + along * vCorner.y * (size + smearLength * 0.5);
   // A puff right in front of the lens would cover the whole screen
   float lensFade = smoothstep(1.2, 4.5, distance(uEye, aPositionAndSize.xyz));
-  vOpacity = aSmearAndOpacity.w * lensFade;
+  vOpacity = aSmearAndOpacity.w * lensFade * clearViewOfSurfer(aPositionAndSize.xyz, size);
   vSeed = aSeedAndGlow.x;
   vGlow = aSeedAndGlow.y;
   gl_Position = uViewProjection * vec4(vWorldPosition, 1.0);
