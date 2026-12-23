@@ -4,7 +4,8 @@ import { SKY_HAZE, SKY_UNIFORMS } from './sky.glsl.ts'
 // down through a hole, the sea far below.
 export const SKY_FRAGMENT_SHADER = `
 in vec2 vUv;
-out vec4 color;
+layout(location = 0) out vec4 color;
+layout(location = 1) out vec4 objectDistance;
 uniform sampler3D uNoise;
 uniform vec3 uEye;
 uniform vec3 uCameraRight;
@@ -64,4 +65,5 @@ void main() {
   sky = addHorizonCumulus(sky, direction, 0.12, 8.2, 0.3);
   if (direction.y < 0.0) sky = mix(sky, seaBelow(direction), smoothstep(-0.02, -0.1, direction.y));
   color = vec4(sky, 1.0);
+  objectDistance = vec4(100000.0, 0.0, 0.0, 1.0);
 }`

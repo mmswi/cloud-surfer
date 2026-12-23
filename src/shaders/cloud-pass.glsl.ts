@@ -16,6 +16,7 @@ uniform vec3 uCameraUp;
 uniform vec3 uCameraForward;
 uniform float uTime;
 uniform float uFrame;
+uniform vec3 uSurferPosition;
 ${SKY_UNIFORMS}
 ${SURFACE_LOOKUP}
 ${SKY_HAZE}
@@ -29,8 +30,16 @@ float interleavedNoise(vec2 pixel) {
   return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
 }
 
+// Billows are drawn up to metres away from the ridden height. Around the board they flatten, so the
+// surfer neither floats above the cloud nor drowns in it.
+vec4 surfaceAroundSurfer(vec2 groundPosition) {
+  vec4 surface = surfaceAt(groundPosition);
+  surface.z *= mix(0.22, 1.0, smoothstep(3.0, 17.0, distance(groundPosition, uSurferPosition.xz)));
+  return surface;
+}
+
 float topOfCloud(vec4 surface) {
-  return surface.x + surface.z * 0.5 - (1.0 - surface.y) * HOLE_DEPTH - surface.w * 0.9;
+  return surface.x + 0.45 + surface.z * 0.5 - (1.0 - surface.y) * HOLE_DEPTH - surface.w * 0.9;
 }
 
 float densityAt(vec3 position, vec4 surface, float distanceFromEye) {
@@ -41,6 +50,10 @@ float densityAt(vec3 position, vec4 surface, float distanceFromEye) {
   vec2 large = textureLod(uNoise, (position + drift) / 74.0, level).rg;
   vec2 small = textureLod(uNoise, (position - drift) / 21.0, level).rg;
   float billow = large.r * 0.58 + small.r * 0.3 + small.g * 0.12;
+  if (distanceFromEye < 90.0) {
+    float ruffles = textureLod(uNoise, position / 6.3, level).g;
+    billow += (ruffles - 0.5) * 0.3 * (1.0 - distanceFromEye / 90.0);
+  }
   float erosion = (1.0 - smoothstep(0.12, 0.82, billow)) * surface.z * 1.3;
   float softness = 0.8 + distanceFromEye * 0.006 + surface.z * 0.1;
   float bottom = 1.0 - smoothstep(LAYER_THICKNESS * 0.6, LAYER_THICKNESS, surface.x - position.y - surface.z);
@@ -51,18 +64,28 @@ float densityAt(vec3 position, vec4 surface, float distanceFromEye) {
 // crisp; the far ones use the baked height only and cast the long shadows of swells and towers.
 float cloudTowardSun(vec3 position, float distanceFromEye) {
   vec3 nearPosition = position + uLightDirection * 1.3;
-  float cloudMetres = densityAt(nearPosition, surfaceAt(nearPosition.xz), distanceFromEye) * 2.0;
+  float cloudMetres = densityAt(nearPosition, surfaceAroundSurfer(nearPosition.xz), distanceFromEye) * 2.0;
   float reach = 4.0;
   float previousReach = 2.0;
   for (int tap = 0; tap < 5; tap++) {
     vec3 tapPosition = position + uLightDirection * reach;
     vec4 surface = surfaceAt(tapPosition.xz);
-    float depthBelowTop = topOfCloud(surface) - surface.z * 0.7 - tapPosition.y;
+    float depthBelowTop = topOfCloud(surface) - 0.45 - surface.z * 0.7 - tapPosition.y;
     cloudMetres += clamp(depthBelowTop / (0.6 + reach * 0.09) + 0.3, 0.0, 1.0) * (reach - previousReach);
     previousReach = reach;
     reach *= 2.3;
   }
   return cloudMetres;
+}
+
+// The surfer's shadow is the only cue for height in the air, so it is drawn a little larger than true
+float surferShadow(vec3 position) {
+  vec3 toSurfer = uSurferPosition + vec3(0.0, 0.7, 0.0) - position;
+  float alongLight = dot(toSurfer, uLightDirection);
+  if (alongLight < 0.0 || alongLight > 40.0) return 1.0;
+  float missDistance = length(toSurfer - uLightDirection * alongLight);
+  float blur = 0.5 + alongLight * 0.07;
+  return 1.0 - 0.65 * smoothstep(0.75 + blur, 0.75 - blur * 0.6, missDistance) * smoothstep(40.0, 15.0, alongLight);
 }
 
 float forwardScatter(float cosine, float sharpness) {
@@ -90,7 +113,7 @@ void main() {
     bool isBelowClouds = position.y < -45.0 && direction.y < 0.0;
     if (travelled > FARTHEST || isLeavingClouds || isBelowClouds) break;
 
-    vec4 surface = surfaceAt(position.xz);
+    vec4 surface = surfaceAroundSurfer(position.xz);
     float clearance = position.y - topOfCloud(surface);
     float stepLength = 0.3 + travelled * 0.0075;
     if (clearance > 0.0) {
@@ -103,6 +126,7 @@ void main() {
       float absorbed = 1.0 - exp(-density * stepLength * (0.9 + travelled * 0.004));
       float cloudMetres = cloudTowardSun(position, travelled);
       float sunShare = max(exp(-cloudMetres * 0.5), 0.3 * exp(-cloudMetres * 0.08));
+      sunShare *= surferShadow(position);
       float openness = clamp(1.0 + clearance / (2.5 + surface.z * 1.4), 0.0, 1.0);
       vec3 ambient = mix(uAmbientInShade, uAmbientFromSky, openness);
       vec3 sampleLight = uSunLight * sunShare * silver * 1.2 + ambient * 0.42;
