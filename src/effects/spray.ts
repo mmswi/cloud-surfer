@@ -10,6 +10,7 @@ const PLUMES_PER_SECOND = 620
 const SPARKS_PER_PLUME = 0.55
 const TAIL_PUFFS_PER_SECOND = 40
 const WISPS_PER_SECOND = 26
+const FLOW_SPARKS_PER_SECOND = 190
 
 const spread = (width: number): number => (Math.random() - 0.5) * width
 
@@ -17,6 +18,7 @@ interface SprayUpdate {
   surfer: SurferState
   figure: SurferFigure
   events: readonly SurferEvent[]
+  hasFlow: boolean
   seconds: number
 }
 
@@ -25,6 +27,7 @@ export const createSpray = (particles: ParticleSystem): ((update: SprayUpdate) =
   let plumesOwed = 0
   let tailPuffsOwed = 0
   let wispsOwed = 0
+  let flowSparksOwed = 0
 
   const throwPlume = ({ position, basis }: SurferFigure, velocity: Vector3, carve: number): void => {
     const speed = Math.hypot(velocity.x, velocity.z)
@@ -80,6 +83,21 @@ export const createSpray = (particles: ParticleSystem): ((update: SprayUpdate) =
       gravity: 5,
     })
 
+  // A comet tail of light, on the cloud and in the air, for as long as flow lasts
+  const throwFlowSpark = ({ position, basis }: SurferFigure, velocity: Vector3): void =>
+    particles.emit({
+      position: add(add(position, scale(basis.forward, spread(1.6))), vector(spread(0.7), Math.random() * 1.5, spread(0.7))),
+      velocity: add(scale(velocity, 0.45), vector(spread(2.5), Math.random() * 2.5, 0)),
+      lifetime: 0.4 + Math.random() * 0.7,
+      startSize: 0.13,
+      endSize: 0.02,
+      opacity: 0.9,
+      glow: 1,
+      smearSeconds: 0.03,
+      dragPerSecond: 0.8,
+      gravity: 1.5,
+    })
+
   const blowRing = (position: Vector3, velocity: Vector3, strength: number): void => {
     const puffCount = Math.round(40 + strength * 110)
     for (let puff = 0; puff < puffCount; puff++) {
@@ -120,7 +138,7 @@ export const createSpray = (particles: ParticleSystem): ((update: SprayUpdate) =
     })
   }
 
-  return ({ surfer, figure, events, seconds }) => {
+  return ({ surfer, figure, events, hasFlow, seconds }) => {
     const { position, velocity, isAirborne, lean, slip } = surfer
     const speedShare = clamp((findSpeed(surfer) - 15) / 40, 0, 1)
     const carve = clamp(lean * 0.55 + slip * 1.6, -1.2, 1.2)
@@ -130,10 +148,12 @@ export const createSpray = (particles: ParticleSystem): ((update: SprayUpdate) =
       tailPuffsOwed += TAIL_PUFFS_PER_SECOND * speedShare * seconds
     }
     wispsOwed += WISPS_PER_SECOND * speedShare * seconds
+    if (hasFlow) flowSparksOwed += FLOW_SPARKS_PER_SECOND * seconds
 
     for (; plumesOwed >= 1; plumesOwed--) throwPlume(figure, velocity, carve)
     for (; tailPuffsOwed >= 1; tailPuffsOwed--) throwTailPuff(figure, velocity)
     for (; wispsOwed >= 1; wispsOwed--) hangWisp(position, velocity)
+    for (; flowSparksOwed >= 1; flowSparksOwed--) throwFlowSpark(figure, velocity)
 
     for (const event of events) {
       if (event.type === SURFER_EVENTS.landed && event.airSeconds > 0.25) {

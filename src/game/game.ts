@@ -150,7 +150,7 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
     const step = stepRun({ run, input, course, surface, seconds })
     run = step.run
     figure = updateFigure({ surfer: run.surfer, input, events: step.surferEvents, surface, seconds })
-    updateSpray({ surfer: run.surfer, figure, events: step.surferEvents, seconds })
+    updateSpray({ surfer: run.surfer, figure, events: step.surferEvents, hasFlow: isInFlow(run), seconds })
     showRunEvents(particles, step.events, run.surfer)
     shakeCamera(step.surferEvents, step.events)
     if (phase === PHASES.riding) {
