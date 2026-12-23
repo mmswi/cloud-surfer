@@ -25,6 +25,7 @@ import type { SunOnScreen } from './glow-renderer.ts'
 import { createGlowRenderer } from './glow-renderer.ts'
 import { createNoiseVolume } from './noise-volume.ts'
 import { createParticleRenderer } from './particle-renderer.ts'
+import { createResolutionControl } from './resolution-control.ts'
 import { createSurfaceTexture } from './surface-texture.ts'
 import { createSurferRenderer } from './surfer-renderer.ts'
 
@@ -115,16 +116,18 @@ export const createRenderer = (canvas: HTMLCanvasElement, surface: CloudSurface)
   const drawCourse = createCourseRenderer(gl)
   const drawParticles = createParticleRenderer(gl)
   const glow = createGlowRenderer(gl)
+  const resolutionControl = createResolutionControl()
 
   let targets: FrameTargets | null = null
   let previousViewProjection: Matrix4 | null = null
   let frame = 0
 
-  const findTargetsForCanvasSize = (): FrameTargets => {
-    const pixelScale = Math.min(
+  const findTargetsForCanvasSize = (resolutionShare: number): FrameTargets => {
+    const fullPixelScale = Math.min(
       window.devicePixelRatio,
       LONGEST_PIXEL_SIDE / Math.max(canvas.clientWidth, canvas.clientHeight),
     )
+    const pixelScale = fullPixelScale * resolutionShare
     const width = Math.max(2, Math.round(canvas.clientWidth * pixelScale))
     const height = Math.max(2, Math.round(canvas.clientHeight * pixelScale))
     if (targets?.scene.width === width && targets.scene.height === height) return targets
@@ -145,7 +148,7 @@ export const createRenderer = (canvas: HTMLCanvasElement, surface: CloudSurface)
 
     render: (frameScene) => {
       const { camera, figure, courseObjects, particles, newWakeMarks, palette, time, flowShare } = frameScene
-      const { scene, clouds, composite } = findTargetsForCanvasSize()
+      const { scene, clouds, composite } = findTargetsForCanvasSize(resolutionControl.measure(frameScene.frameSeconds))
       surfaceTexture.bakeRowsAround(camera.eye.z)
       for (const { x, z, radius, strength } of newWakeMarks) surfaceTexture.paintWake(x, z, radius, strength)
       frame += 1
