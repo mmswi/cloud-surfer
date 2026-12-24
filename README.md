@@ -58,3 +58,7 @@ renderer and the sound know about the browser. That is why `bun test` can ride w
 ## Look at one place
 
 `?seed=5` fixes the course and `?from=3000` starts there, so `?seed=5&from=3000` opens at night.
+
+## License
+
+[MIT](LICENSE). The two fonts, Shrikhand and Instrument Sans, are under the SIL Open Font License 1.1.
