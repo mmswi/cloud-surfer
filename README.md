@@ -59,7 +59,7 @@ renderer and the sound know about the browser. That is why `bun test` can ride w
 
 `?seed=5` fixes the course and `?from=3000` starts there, so `?seed=5&from=3000` opens at night.
 
-## The prompt
+## The prompts
 
 Claude Code (Opus 5.6) wrote the game from two messages. The first set up the project:
 
@@ -81,7 +81,29 @@ It also gave the coding rules that are now in [`CLAUDE.md`](CLAUDE.md). The seco
 >
 > I allow you to do whatever you want in this project and to install whatever dependencies you need.
 
-The messages after that asked for fixes, not features.
+The first playable version came out of those two. The messages after it, in order:
+
+1. > the game is really cool. how do you escape the storm?
+2. > I want to post this game, made by you in 50 minutes, on x and linkedin.
+   >
+   > also, how do I deploy it on vercel?
+3. > [screenshot] how do I select the project?
+4. > [screenshot]
+
+   Both screenshots were of the Vercel setup.
+5. > ok, now can you make me a short 30-second video of you playing the game, so I can put it on social media?
+6. > how long does it take?
+7. > yes, fix it, commit and push
+
+   Making the video had turned up a bug: a rock broken in flow stayed standing.
+8. > are there only fonts in package.json?
+9. > fix what needs fixing and push
+
+   This one led to the last four fixes: restarting after an ending, the lightning, the sound in a
+   hidden tab, and a missing WebGL2.
+10. > it's ok, it's already posted, you fix it and push
+
+Two messages about the author's own Claude Code setup are left out.
 
 <details>
 <summary>The original, in Romanian</summary>
@@ -104,6 +126,21 @@ The messages after that asked for fixes, not features.
 > ai la dispozitie 2 ore.
 >
 > iti dau voie sa faci ce vrei tu in acest proiect, sa instalezi ce dependinte ai nevoie
+
+The later ones:
+
+1. > foarte tare jocul. cum scapi de furtuna?
+2. > vreau sa postez pe x si linkedin acest joc facut de tine in 50 de minute.
+   >
+   > de asemenea, cum fac deploy-ul pe vercel?
+3. > [screenshot] cum selectez proiectul?
+4. > [screenshot]
+5. > ok, acum poti sa imi faci un video scurt de 30 de secunde in care te joci jocul, ca sa-l pun pe social media?
+6. > cat dureaza?
+7. > da, repara, comit si push
+8. > in package.json sunt doar fonturi?
+9. > repara ce e de reparat si fa push
+10. > e ok, e postat deja, tu repara si fa push
 
 </details>
 
