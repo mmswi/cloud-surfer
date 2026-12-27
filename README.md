@@ -7,6 +7,9 @@ more the sky changes: golden hour, dusk, a moonlit night with aurora, dawn, noon
 Everything you see and hear is computed: no images, no models, no sound files, no game engine. The
 only assets are two fonts and the sponsor's logo.
 
+Cloud Surfer is a game demo, made only to promote [teamabled](https://teamabled.com). The teamabled
+name and logo are not under the MIT license: see [License](#license).
+
 ## Run it
 
 Needs [Bun](https://bun.sh).
@@ -146,4 +149,17 @@ The later ones:
 
 ## License
 
-[MIT](LICENSE). The two fonts, Shrikhand and Instrument Sans, are under the SIL Open Font License 1.1.
+The game's code is under [MIT](LICENSE). The two fonts, Shrikhand and Instrument Sans, are under the
+SIL Open Font License 1.1.
+
+**The MIT license does not cover anything that belongs to teamabled.** That means the teamabled name,
+the logo (including `src/ui/teamabled-logo.svg`), [teamabled.com](https://teamabled.com) with
+everything on it, and any other teamabled brand or product material. All rights to them stay with
+their owner, and this repository gives you no permission to use them. If you publish your own version
+of the game, take out the logo and the "Sponsored by" link in `index.html`.
+
+### No obligations for teamabled
+
+The game exists only as a demo and as promotion for teamabled. Nothing in the game or in this
+repository is an offer, a contract, a warranty or a promise from teamabled, and none of it is legally
+binding on teamabled. teamabled does not provide support for the game and is not liable for its use.
