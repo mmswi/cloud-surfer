@@ -178,7 +178,8 @@ button:focus-visible {
   position: absolute;
   bottom: max(1.6rem, env(safe-area-inset-bottom));
   left: 50%;
-  width: min(74vw, 25rem);
+  /* A phone held sideways gets shorter gauges, or they would run into the sponsor in the corner */
+  width: min(25rem, 100vw - 2 * (var(--edge) + 14.5rem));
   transform: translateX(-50%);
 }
 
@@ -359,10 +360,33 @@ h2 {
   font: 400 clamp(4rem, 11vw, 8rem) / 0.9 var(--display);
 }
 
-.sound-button {
+.menu-corner {
   position: fixed;
   right: var(--edge);
   bottom: max(1.4rem, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+/* The logo's lettering is navy, so it needs a light background when the sky turns to night */
+.sponsor {
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+  padding: 0.35em 1em;
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--ink);
+  font: 600 0.85rem/1 var(--text);
+  text-decoration: none;
+}
+
+.sponsor img {
+  height: 1.25rem;
+}
+
+.sound-button {
   padding: 0.6em 1em;
   background: rgb(34 28 77 / 55%);
   box-shadow: none;
@@ -370,7 +394,12 @@ h2 {
 }
 
 [data-phase='riding'] .sound-button {
-  visibility: hidden;
+  display: none;
+}
+
+/* The sponsor stays in view during the ride, but a thumb that lands on it must still steer or jump */
+[data-phase='riding'] .menu-corner {
+  pointer-events: none;
 }
 
 .whiteout {
@@ -408,6 +437,18 @@ h2 {
     justify-content: flex-start;
     padding-top: max(3.2rem, env(safe-area-inset-top));
     padding-bottom: 5rem;
+  }
+
+  /* Too narrow for the gauges and the sponsor side by side, so the sponsor goes under the gauges */
+  .gauges {
+    bottom: calc(max(1.4rem, env(safe-area-inset-bottom)) + 2.4rem);
+    width: min(74vw, 25rem);
+  }
+
+  [data-phase='riding'] .menu-corner {
+    right: 0;
+    left: 0;
+    justify-content: center;
   }
 
   .pitch,

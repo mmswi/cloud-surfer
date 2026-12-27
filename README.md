@@ -5,7 +5,7 @@ swells for speed, jump the holes and stay ahead of the storm behind you. The fur
 more the sky changes: golden hour, dusk, a moonlit night with aurora, dawn, noon.
 
 Everything you see and hear is computed: no images, no models, no sound files, no game engine. The
-only assets are two fonts.
+only assets are two fonts and the sponsor's logo.
 
 ## Run it
 
