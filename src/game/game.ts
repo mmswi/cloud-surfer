@@ -143,7 +143,9 @@ export const startGame = (canvas: HTMLCanvasElement, { seed, startZ }: GameOptio
   }
 
   window.addEventListener('keydown', (event) => {
-    if (event.repeat || event.target instanceof HTMLButtonElement) return
+    // A focused button or link keeps Enter for itself
+    const isOnMenuControl = event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement
+    if (event.repeat || isOnMenuControl) return
     const isStartKey = event.code === 'Space' || event.code === 'Enter'
     if (isStartKey) ride()
     if (event.code === 'KeyM') toggleSound()
